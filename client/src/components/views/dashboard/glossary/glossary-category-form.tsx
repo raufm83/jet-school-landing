@@ -158,6 +158,7 @@ export default function GlossaryCategoryForm({
                 startContent={<MdTitle className="text-gray-400" />}
                 isDisabled={true}
                 {...register("slug.az")}
+                value={watch?.("slug.az") ?? ""}
                 classNames={{
                   input: "bg-transparent",
                   inputWrapper: [
@@ -175,6 +176,7 @@ export default function GlossaryCategoryForm({
                 startContent={<MdTitle className="text-gray-400" />}
                 isDisabled={true}
                 {...register("slug.ru")}
+                value={watch?.("slug.ru") ?? ""}
                 classNames={{
                   input: "bg-transparent",
                   inputWrapper: [

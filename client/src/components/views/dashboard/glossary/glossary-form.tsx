@@ -401,6 +401,7 @@ export default function GlossaryForm({
                   startContent={<MdTitle className="text-gray-400" />}
                   isReadOnly={true}
                   {...register("slug.az")}
+                  value={watch?.("slug.az") ?? ""}
                   isInvalid={!!errors.slug?.az}
                   errorMessage={errors.slug?.az?.message}
                   classNames={{
@@ -420,6 +421,7 @@ export default function GlossaryForm({
                   startContent={<MdTitle className="text-gray-400" />}
                   isReadOnly={true}
                   {...register("slug.ru")}
+                  value={watch?.("slug.ru") ?? ""}
                   isInvalid={!!errors.slug?.ru}
                   errorMessage={errors.slug?.ru?.message}
                   classNames={{

@@ -469,7 +469,6 @@ export default function PostForm({
     }
   }, [watchedEventDate, watchedOfferStartDate, watchedOfferEndDate, isEvent, isOffer, watchedEventStatus, setValue]);
 
-  // Slug is manual; no auto-fill from title
 
   const handleContentChange = (lang: string, value: string, editor?: any) => {
     setValue(`content.${lang}`, value, { shouldDirty: true });
@@ -575,8 +574,21 @@ export default function PostForm({
     r.readAsDataURL(finalFile);
   };
 
-  const slugFieldAz = register("slug.az");
-  const slugFieldRu = register("slug.ru");
+  const titleAz = useWatch({ control, name: "title.az" }) ?? "";
+  const titleRu = useWatch({ control, name: "title.ru" }) ?? "";
+  const slugAz = useWatch({ control, name: "slug.az" }) ?? "";
+  const slugRu = useWatch({ control, name: "slug.ru" }) ?? "";
+
+  const updateGeneratedSlug = (
+    lang: "az" | "ru",
+    previousTitle: string,
+    currentSlug: string,
+    nextTitle: string,
+  ) => {
+    if (mode === "create" && (!currentSlug || currentSlug === slugifyText(previousTitle))) {
+      setValue(`slug.${lang}`, slugifyText(nextTitle), { shouldDirty: true });
+    }
+  };
 
   const onFormSubmit = (data: any) => {
     const rawSlugAz = data.slug?.az?.trim() || data.title?.az || "";
@@ -610,7 +622,11 @@ export default function PostForm({
                   label="Başlıq (AZ)"
                   variant="bordered"
                   startContent={<MdTitle className="text-gray-400" />}
-                  {...register("title.az", { required: "Başlıq tələb olunur" })}
+                  {...register("title.az", {
+                    required: "Başlıq tələb olunur",
+                    onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                      updateGeneratedSlug("az", titleAz, slugAz, event.target.value),
+                  })}
                   isInvalid={!!errors.title?.az}
                   errorMessage={errors.title?.az?.message}
                 />
@@ -618,15 +634,8 @@ export default function PostForm({
                   label="Slug (AZ)"
                   variant="bordered"
                   startContent={<MdLink className="text-gray-400" />}
-                  {...slugFieldAz}
-                  onBlur={(e) => {
-                    slugFieldAz.onBlur(e);
-                    const raw = (e.target as HTMLInputElement).value;
-                    setValue("slug.az", slugifyText(raw), {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                  }}
+                  {...register("slug.az")}
+                  value={slugAz}
                   placeholder="post-url-az"
                   description={SLUG_HINT}
                 />
@@ -636,7 +645,11 @@ export default function PostForm({
                   label="Заголовок (RU)"
                   variant="bordered"
                   startContent={<MdTitle className="text-gray-400" />}
-                  {...register("title.ru", { required: "Заголовок обязателен" })}
+                  {...register("title.ru", {
+                    required: "Заголовок обязателен",
+                    onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                      updateGeneratedSlug("ru", titleRu, slugRu, event.target.value),
+                  })}
                   isInvalid={!!errors.title?.ru}
                   errorMessage={errors.title?.ru?.message}
                 />
@@ -644,15 +657,8 @@ export default function PostForm({
                   label="Slug (RU)"
                   variant="bordered"
                   startContent={<MdLink className="text-gray-400" />}
-                  {...slugFieldRu}
-                  onBlur={(e) => {
-                    slugFieldRu.onBlur(e);
-                    const raw = (e.target as HTMLInputElement).value;
-                    setValue("slug.ru", slugifyText(raw), {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                  }}
+                  {...register("slug.ru")}
+                  value={slugRu}
                   placeholder="post-url-ru"
                   description={SLUG_HINT}
                 />

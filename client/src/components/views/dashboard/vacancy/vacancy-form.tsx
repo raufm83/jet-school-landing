@@ -433,16 +433,30 @@ export default function VacancyForm({
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <Input
-                label="Slug (AZ) — istəyə bağlı"
-                placeholder="frontend-developer"
-                {...register("slug.az")}
-                description="Boşdursa başlıqdan yaradılır"
+              <Controller
+                name="slug.az"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    label="Slug (AZ) — istəyə bağlı"
+                    placeholder="frontend-developer"
+                    description="Boşdursa başlıqdan yaradılır"
+                    {...field}
+                    value={field.value ?? ""}
+                  />
+                )}
               />
-              <Input
-                label="Slug (RU) — istəyə bağlı"
-                placeholder="frontend-razrabotchik"
-                {...register("slug.ru")}
+              <Controller
+                name="slug.ru"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    label="Slug (RU) — istəyə bağlı"
+                    placeholder="frontend-razrabotchik"
+                    {...field}
+                    value={field.value ?? ""}
+                  />
+                )}
               />
             </div>
 
