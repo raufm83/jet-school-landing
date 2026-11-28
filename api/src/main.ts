@@ -190,7 +190,7 @@ async function bootstrap() {
 
   app.use('/robots.txt', (req, res) => {
     res.type('text/plain');
-    res.send('User-agent: *\nDisallow: /uploads/\nDisallow: /*.webp$');
+    res.send('User-agent: *\nAllow: /\n');
   });
 
   app.enableShutdownHooks();
