@@ -395,6 +395,7 @@ export default function CourseForm({
                   startContent={<MdLink className="text-gray-400" />}
                   isDisabled
                   {...register("slug.az")}
+                  value={watch?.("slug.az") ?? ""}
                 />
               </div>
 
@@ -416,6 +417,7 @@ export default function CourseForm({
                   startContent={<MdLink className="text-gray-400" />}
                   isDisabled
                   {...register("slug.ru")}
+                  value={watch?.("slug.ru") ?? ""}
                 />
               </div>
             </div>
