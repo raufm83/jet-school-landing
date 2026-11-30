@@ -12,6 +12,8 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
+import type { Request as ExpressRequest } from 'express';
+import { getClientIp, RequestIpCooldown } from './request-ip-cooldown';
 import { RequestService } from './request.service';
 import {
   ApiTags,
@@ -29,39 +31,16 @@ import { MathCaptchaGuard } from 'src/guards/math-captcha.guard';
 import { Roles } from 'src/decorators/roles.decorator';
 import { Role, Language } from '@prisma/client';
 
-/** Uğurlu göndərmədən sonra eyni IP üçün minimum gözləmə (ardıcıl spamın qarşısı) */
-const IP_SUCCESS_COOLDOWN_MS = 60 * 60 * 1000;
-/** Qısa müddətdə çox cəhd (məs. captcha səhvi) — dəqiqədə maks. POST sayı */
 const BURST_WINDOW_MS = 60 * 1000;
 const BURST_MAX = 8;
-
-export const REQUEST_IP_COOLDOWN_CODE = 'REQUEST_IP_COOLDOWN';
-
-const lastSuccessfulSubmitByIp = new Map<string, number>();
 const postAttemptsByIp = new Map<string, { count: number; resetAt: number }>();
-
-function getClientIp(req: any): string {
-  return (
-    req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
-    req.headers?.['x-real-ip'] ||
-    req.connection?.remoteAddress ||
-    req.socket?.remoteAddress ||
-    'unknown'
-  );
-}
-
-function pruneSuccessMapIfLarge() {
-  if (lastSuccessfulSubmitByIp.size <= 8000) return;
-  const cutoff = Date.now() - IP_SUCCESS_COOLDOWN_MS * 2;
-  for (const [ip, t] of lastSuccessfulSubmitByIp) {
-    if (t < cutoff) lastSuccessfulSubmitByIp.delete(ip);
-  }
-}
+let nextBurstSweepAt = 0;
 
 @ApiTags('Requests')
 @Controller('requests')
 @ApiBearerAuth('JWT-auth')
 export class RequestController {
+  private readonly ipCooldown = new RequestIpCooldown();
   constructor(private readonly requestService: RequestService) {}
 
   @Get()
@@ -151,36 +130,34 @@ export class RequestController {
   })
   async createRequest(
     @Body() createRequestDto: CreateRequestDto,
-    @Req() req: any,
+    @Req() req: ExpressRequest,
   ) {
     const ip = getClientIp(req);
-    const now = Date.now();
+    return this.ipCooldown.run(ip, async () => {
+      const now = Date.now();
 
-    const lastOk = lastSuccessfulSubmitByIp.get(ip) ?? 0;
-    if (now - lastOk < IP_SUCCESS_COOLDOWN_MS) {
-      throw new HttpException(
-        { message: REQUEST_IP_COOLDOWN_CODE },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+      if (now >= nextBurstSweepAt) {
+        for (const [key, entry] of postAttemptsByIp) {
+          if (entry.resetAt <= now) postAttemptsByIp.delete(key);
+        }
+        nextBurstSweepAt = now + BURST_WINDOW_MS;
+      }
 
-    let burst = postAttemptsByIp.get(ip);
-    if (!burst || now > burst.resetAt) {
-      burst = { count: 0, resetAt: now + BURST_WINDOW_MS };
-      postAttemptsByIp.set(ip, burst);
-    }
-    burst.count++;
-    if (burst.count > BURST_MAX) {
-      throw new HttpException(
-        { message: 'Too many requests. Please try again later.' },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+      let burst = postAttemptsByIp.get(ip);
+      if (!burst || now > burst.resetAt) {
+        burst = { count: 0, resetAt: now + BURST_WINDOW_MS };
+        postAttemptsByIp.set(ip, burst);
+      }
+      burst.count++;
+      if (burst.count > BURST_MAX) {
+        throw new HttpException(
+          { message: 'Too many requests. Please try again later.' },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
 
-    const created = await this.requestService.createRequest(createRequestDto);
-    lastSuccessfulSubmitByIp.set(ip, Date.now());
-    pruneSuccessMapIfLarge();
-    return created;
+      return this.requestService.createRequest(createRequestDto);
+    });
   }
 
   @Get(':id')
