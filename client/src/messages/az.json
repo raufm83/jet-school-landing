@@ -309,7 +309,7 @@
       },
       "copyright": "Bütün hüquqlar qorunur.",
       "submit": "Göndər",
-      "ipCooldown": "Siz artıq qeydiyyatdan keçmisiniz.",
+      "ipCooldown": "Bu IP-dən artıq müraciət göndərilib. Bir saat tamam olduqdan sonra yenidən cəhd edin.",
       "captchaError": "Təhlükəsizlik yoxlaması tamamlanmadı. Zəhmət olmasa captcha cavabını yeniləyib yenidən cəhd edin.",
       "mathCaptcha": {
         "label": "Təhlükəsizlik yoxlaması",
