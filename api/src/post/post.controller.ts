@@ -472,12 +472,11 @@ export class PostController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RoleGuard)
-  @Roles(Role.ADMIN, Role.AUTHOR, Role.CONTENTMANAGER)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Delete post',
-    description: 'Deletes a specific post. AUTHOR can only delete own posts.',
+    description: 'Blog posts can be deleted by an admin or their creator.',
   })
   @ApiParam({
     name: 'id',
@@ -489,7 +488,7 @@ export class PostController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - AUTHOR can only delete own posts',
+    description: 'Forbidden - Insufficient permission to delete this post',
   })
   @ApiResponse({ status: 404, description: 'Post not found' })
   async remove(@Param('id') id: string, @Request() req: { user: { id: string; role: string } }) {

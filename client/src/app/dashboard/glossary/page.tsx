@@ -255,16 +255,19 @@ export default function GlossaryDashboardPage() {
                 <MdEdit className="text-default-400" size={20} />
               </Button>
             </Tooltip>
-            <Tooltip content="Sil" color="danger">
-              <Button
-                isIconOnly
-                variant="light"
-                size="sm"
-                onClick={() => handleDelete(term)}
-              >
-                <MdDelete className="text-danger" size={20} />
-              </Button>
-            </Tooltip>
+            {(session?.user?.role === Role.ADMIN ||
+              (session?.user?.id && session.user.id === term.authorId)) && (
+              <Tooltip content="Sil" color="danger">
+                <Button
+                  isIconOnly
+                  variant="light"
+                  size="sm"
+                  onClick={() => handleDelete(term)}
+                >
+                  <MdDelete className="text-danger" size={20} />
+                </Button>
+              </Tooltip>
+            )}
           </div>
         );
       default:
