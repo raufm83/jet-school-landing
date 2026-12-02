@@ -13,7 +13,7 @@ import {
 import { GlossaryService } from './glossary.service';
 import { CreateGlossaryDto } from './dto/create-glossary.dto';
 import { UpdateGlossaryDto } from './dto/update-glossary.dto';
-import { ApiTags, ApiOperation, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RoleGuard } from '../guards/role.guard';
 import { Roles } from '../decorators/roles.decorator';
@@ -143,9 +143,9 @@ export class GlossaryController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RoleGuard)
-  @Roles(Role.ADMIN, Role.STAFF, Role.CONTENTMANAGER, Role.AUTHOR)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Delete a glossary term' })
+  @ApiResponse({ status: 403, description: 'Only admins and the creator can delete this term' })
   remove(@Param('id') id: string, @Request() req) {
     return this.glossaryService.remove(id, req.user.id, req.user.role);
   }

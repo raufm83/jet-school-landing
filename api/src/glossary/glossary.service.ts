@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
-import { Prisma } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import { CreateGlossaryDto } from './dto/create-glossary.dto';
 import { UpdateGlossaryDto } from './dto/update-glossary.dto';
 
@@ -367,9 +367,8 @@ export class GlossaryService {
     try {
       const existingTerm = await this.findOne(id);
 
-      // Check permissions
-      if (userRole === 'AUTHOR' && existingTerm.authorId !== userId) {
-        throw new Error('You do not have permission to delete this term');
+      if (userRole !== Role.ADMIN && (!userId || existingTerm.authorId !== userId)) {
+        throw new ForbiddenException('You do not have permission to delete this term');
       }
 
       await this.prisma.glossary.delete({ where: { id } });

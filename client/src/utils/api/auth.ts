@@ -81,6 +81,7 @@ export const authOptions: AuthOptions = {
         ...session,
         user: {
           ...session.user,
+          id: token.sub ?? "",
           role: token.role as string,
         },
         accessToken: token.accessToken,
