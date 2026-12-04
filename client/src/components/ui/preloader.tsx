@@ -31,7 +31,7 @@ export default function Preloader() {
               className="relative w-full max-w-[300px] sm:max-w-[380px] md:max-w-[460px] aspect-[1280/816] mb-2"
             >
               <Image
-                src="/logos/jet-loading-v2.png"
+                src="/logos/jet-loading-compact.webp"
                 alt="Jet School Loading"
                 fill
                 className="object-contain"

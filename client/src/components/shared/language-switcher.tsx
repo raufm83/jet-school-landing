@@ -366,7 +366,7 @@ function LanguageSwitcherInner({ className }: { className?: string }) {
       >
         {locale === "az" ? (
           <Image
-            src="/flags/az.png"
+            src="/flags/az-compact.webp"
             alt=""
             width={25}
             height={30}
@@ -411,7 +411,7 @@ function LanguageSwitcherInner({ className }: { className?: string }) {
             >
               {code === "az" ? (
                 <Image
-                  src="/flags/az.png"
+                  src="/flags/az-compact.webp"
                   alt=""
                   width={30}
                   height={30}
@@ -440,7 +440,7 @@ function LanguageSwitcherInner({ className }: { className?: string }) {
             >
               {code === "az" ? (
                 <Image
-                  src="/flags/az.png"
+                  src="/flags/az-compact.webp"
                   alt=""
                   width={30}
                   height={30}
@@ -473,7 +473,7 @@ function LanguageSwitcherInner({ className }: { className?: string }) {
             >
               {code === "az" ? (
                 <Image
-                  src="/flags/az.png"
+                  src="/flags/az-compact.webp"
                   alt=""
                   width={30}
                   height={30}
