@@ -78,7 +78,7 @@ export default function HeroImage({ src, alt }: HeroImageProps) {
               transition-transform duration-500 ease-out
               group-hover:scale-110
             "
-            sizes="(max-width: 640px) 280px, (max-width: 768px) 300px, (max-width: 1024px) 320px, (max-width: 1280px) 360px, (max-width: 1536px) 400px, (max-width: 2560px) 440px, 600px"
+            sizes="(min-width: 3500px) 600px, (min-width: 1536px) 440px, (min-width: 1280px) 400px, (min-width: 1024px) 360px, (min-width: 768px) 320px, (min-width: 640px) 300px, 280px"
           />
 
           <div
