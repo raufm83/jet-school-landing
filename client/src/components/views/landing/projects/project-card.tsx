@@ -77,7 +77,7 @@ export default function ProjectCard({
           </div>
         )}
       </div>
-      <div className="absolute top-2 right-2 z-[1] bg-jsyellow/50 text-white px-3 py-1 rounded-full text-sm font-medium">
+      <div className="absolute top-2 right-2 z-[1] max-w-[calc(100%-1rem)] rounded-2xl bg-black px-3 py-1 text-sm font-medium text-white break-words">
         {category?.title?.[locale as "az" | "ru"] || category?.title?.az || category?.name || "—"}
       </div>
       {/* Play button */}

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import PostFilters from "@/components/views/landing/post/filters";
 import BlogSearch from "@/components/views/landing/post/blog-search";
 import BlogCategoryFilters from "@/components/views/landing/post/blog-category-filters";
@@ -13,14 +14,11 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getPageMeta } from "@/utils/api/page-meta";
 import { trimMetaTitle, trimMetaDescription, buildHreflangUrl } from "@/utils/seo";
-import { getFaqByPage } from "@/utils/api/faq";
-import FaqSection from "@/components/views/landing/faq/faq-section";
+import PublicPageFaq from "@/components/views/landing/faq/public-page-faq";
 
 function isLikelyMongoObjectId(value: string): boolean {
   return /^[a-f\d]{24}$/i.test(value.trim());
 }
-
-export const dynamic = "force-dynamic";
 
 interface BlogPageProps {
   params: {
@@ -122,7 +120,7 @@ export default async function BlogPage({
     ? categoryRaw
     : undefined;
 
-  const [postsData, t, faqItems, blogCategories] = await Promise.all([
+  const [postsData, t, blogCategories] = await Promise.all([
     getAllPosts({
       page,
       limit,
@@ -131,7 +129,6 @@ export default async function BlogPage({
       blogCategoryId: blogCategoryFilter,
     }),
     getTranslations({ locale, namespace: "blogPage" }),
-    getFaqByPage("blog"),
     getBlogCategories(),
   ]);
 
@@ -215,9 +212,9 @@ export default async function BlogPage({
         }
       />
 
-      {faqItems.length > 0 && (
-        <FaqSection items={faqItems} locale={locale} />
-      )}
+      <Suspense fallback={null}>
+        <PublicPageFaq pageKey="blog" locale={locale} />
+      </Suspense>
     </div>
   );
 }
