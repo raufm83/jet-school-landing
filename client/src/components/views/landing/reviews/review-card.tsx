@@ -66,11 +66,26 @@ export default function ReviewCard({
             decoding="async"
           />
         </div>
-        {(locale === "az" ? title.az : title.ru) && (
-          <div className="absolute right-2 top-2 z-[1] rounded-full bg-jsyellow/50 px-3 py-1 text-sm font-medium text-white">
-            {locale === "az" ? title.az : title.ru}
+        <div className="absolute inset-x-2 top-2 z-[1] flex items-start gap-2">
+          <div
+            className="flex shrink-0 items-center gap-0.5"
+            role="img"
+            aria-label={starsLabel}
+          >
+            {Array.from({ length: 5 }, (_, i) => (
+              <MdStar
+                key={i}
+                className="size-4 shrink-0 text-jsyellow"
+                aria-hidden
+              />
+            ))}
           </div>
-        )}
+          {(locale === "az" ? title.az : title.ru) && (
+            <div className="ml-auto min-w-0 rounded-2xl bg-black px-3 py-1 text-sm font-medium text-white break-words">
+              {locale === "az" ? title.az : title.ru}
+            </div>
+          )}
+        </div>
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="rounded-full bg-black/50 p-4 transition-all duration-300 md:group-hover:scale-110 md:group-hover:bg-jsyellow/90">
             <MdPlayCircle className="h-8 w-8 text-white" />
@@ -90,19 +105,6 @@ export default function ReviewCard({
           >
             {locale === "az" ? description.az : description.ru}
           </p>
-        </div>
-        <div
-          className="absolute left-3 top-3 z-[1] flex items-center gap-0.5"
-          role="img"
-          aria-label={starsLabel}
-        >
-          {Array.from({ length: 5 }, (_, i) => (
-            <MdStar
-              key={i}
-              className="size-4 shrink-0 text-jsyellow"
-              aria-hidden
-            />
-          ))}
         </div>
       </div>
     </div>

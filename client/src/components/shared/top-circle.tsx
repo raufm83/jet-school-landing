@@ -19,7 +19,7 @@ export default function TopCircle() {
           width: "min(85vw, 560px)",
           height: "min(55vh, 440px)",
           background:
-            "radial-gradient(ellipse 95% 90% at 0% 0%, rgba(252, 174, 30, 0.62) 0%, rgba(252, 174, 30, 0.28) 38%, rgba(252, 174, 30, 0.14) 58%, transparent 72%)",
+            "radial-gradient(ellipse 95% 90% at 0% 0%, rgba(252, 174, 30, 0.76) 0%, rgba(252, 174, 30, 0.36) 38%, rgba(252, 174, 30, 0.18) 58%, transparent 72%)",
           animation: "gradientShift 7s ease-in-out infinite",
         }}
       />

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import PostFilters from "@/components/views/landing/post/filters";
 import PostGrid from "@/components/views/landing/post/grid";
 import OffersEmptyState from "@/components/views/landing/post/offers-empty-state";
@@ -11,8 +12,7 @@ import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { getPageMeta } from "@/utils/api/page-meta";
 import { trimMetaTitle, trimMetaDescription, buildHreflangUrl } from "@/utils/seo";
-import { getFaqByPage } from "@/utils/api/faq";
-import FaqSection from "@/components/views/landing/faq/faq-section";
+import PublicPageFaq from "@/components/views/landing/faq/public-page-faq";
 
 interface OffersPageProps {
   params: {
@@ -75,7 +75,7 @@ export default async function OffersPage({
   const limit = Number(searchParams.limit) || 12;
   const type = PostType.OFFERS;
 
-  const [postsData, t, faqItems] = await Promise.all([
+  const [postsData, t] = await Promise.all([
     getAllPosts({
       page,
       limit,
@@ -83,7 +83,6 @@ export default async function OffersPage({
       includeBlogs: false,
     }),
     getTranslations({ locale, namespace: "postsPage" }),
-    getFaqByPage("offers"),
   ]);
 
   const { items: posts, meta } = postsData;
@@ -148,9 +147,9 @@ export default async function OffersPage({
         />
       )}
 
-      {faqItems.length > 0 && (
-        <FaqSection items={faqItems} locale={locale} />
-      )}
+      <Suspense fallback={null}>
+        <PublicPageFaq pageKey="offers" locale={locale} />
+      </Suspense>
     </div>
   );
 }
