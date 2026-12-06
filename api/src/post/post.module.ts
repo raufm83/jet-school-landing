@@ -1,3 +1,4 @@
+import { DeletionAuditController } from 'src/deletion-audit/deletion-audit.controller';
 import { Module } from '@nestjs/common';
 import { PostService } from './post.service';
 import { PostController } from './post.controller';
@@ -16,7 +17,7 @@ import { OptionalJwtAuthGuard } from 'src/guards/optional-jwt-auth.guard';
     MulterModule.register(),
     PrismaModule,
   ],
-  controllers: [PostController],
+  controllers: [PostController, DeletionAuditController],
   providers: [
     PostService,
     OptionalJwtAuthGuard,
