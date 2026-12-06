@@ -1,3 +1,4 @@
+import { recordDeletion } from 'src/deletion-audit/record-deletion';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
 import { Prisma, PostType, EventStatus, Role } from '@prisma/client';
@@ -777,22 +778,29 @@ export class PostService {
 
   async remove(id: string, userId?: string, userRole?: Role) {
     try {
-      const post = await this.prisma.post.findUnique({
-        where: { id },
-        select: { authorId: true, postType: true },
-      });
-      if (!post) throw new NotFoundException(`Post with ID ${id} not found`);
+      return await this.prisma.$transaction(async (tx) => {
+        const post = await tx.post.findUnique({
+          where: { id },
+          select: { authorId: true, postType: true, title: true },
+        });
+        if (!post) throw new NotFoundException(`Post with ID ${id} not found`);
 
-      const isOwner = Boolean(userId && post.authorId === userId);
-      const canDelete = userRole === Role.ADMIN ||
-        (post.postType === PostType.BLOG
-          ? isOwner
-          : userRole === Role.CONTENTMANAGER || (userRole === Role.AUTHOR && isOwner));
-      if (!canDelete) {
-        throw new ForbiddenException('You do not have permission to delete this post');
-      }
-      await this.prisma.post.delete({ where: { id } });
-      return { id };
+        const isOwner = Boolean(userId && post.authorId === userId);
+        const canDelete = userRole === Role.ADMIN ||
+          (post.postType === PostType.BLOG
+            ? isOwner
+            : userRole === Role.CONTENTMANAGER || (userRole === Role.AUTHOR && isOwner));
+        if (!canDelete) {
+          throw new ForbiddenException('You do not have permission to delete this post');
+        }
+        if (post.postType === PostType.BLOG) {
+          await recordDeletion(tx, userId, {
+            type: 'BLOG', id, title: post.title ?? '', authorId: post.authorId,
+          });
+        }
+        await tx.post.delete({ where: { id } });
+        return { id };
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         throw new BadRequestException(`Failed to delete post: ${error.message}`);

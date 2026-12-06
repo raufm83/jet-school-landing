@@ -467,3 +467,18 @@ model Advantage {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 }
+
+model DeletionAudit {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  actorId    String   @db.ObjectId
+  actorName  String
+  actorRole  Role
+  itemType   String
+  itemId     String   @db.ObjectId
+  itemTitle  Json
+  authorId   String?  @db.ObjectId
+  authorName String?
+  deletedAt  DateTime @default(now())
+
+  @@index([deletedAt, id])
+}
