@@ -1,4 +1,6 @@
 "use client";
+import { usePathname } from "next/navigation";
+import { useBreadcrumbStore } from "@/stores/useBreadcrumbStore";
 import { useContactModal } from "@/hooks/useContactModal";
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect } from "react";
@@ -6,7 +8,8 @@ import { useForm } from "react-hook-form";
 import { MdClose, MdOutlineCheck } from "react-icons/md";
 import { RequestFormInputs, Language } from "@/types/request";
 import axios from "axios";
-import api from "@/utils/api/axios";
+import ContactFields from "@/components/shared/contact-fields";
+import { submitRequest } from "@/utils/api/submit-request";
 import { toast } from "sonner";
 import Select from "../ui/select";
 
@@ -45,12 +48,13 @@ export default function ContactModal() {
     { value: Language.RU, label: t("childLanguage.options.ru") },
   ];
 
-  const submitRequest = async (data: RequestFormInputs) => {
-    return api.post("/requests", data);
-  };
+  const pathname = usePathname();
+  const title = useBreadcrumbStore((state) => state.title);
+  const courseName = /^\/(az|ru)\/course\//.test(pathname) ? title : undefined;
 
-  const onSubmit = handleSubmit((data) =>
-    toast.promise(submitRequest(data), {
+  const onSubmit = handleSubmit(async (data) => {
+    const submission = submitRequest(data, courseName);
+    toast.promise(submission, {
       loading: t("sending"),
       success: () => {
         reset();
@@ -71,8 +75,10 @@ export default function ContactModal() {
         return t("unexpectedError");
       },
       classNames: { icon: "text-jsyellow" },
-    }),
-  );
+    });
+    // Keep the button disabled until the request settles. The toast owns error reporting.
+    await submission.catch(() => undefined);
+  });
 
   const handleAgeChange = (value: string | number) => {
     setValue("childAge", Number(value));
@@ -138,7 +144,7 @@ export default function ContactModal() {
           className="
             relative bg-white rounded-[32px]
             w-full max-w-sm sm:max-w-md md:max-w-lg
-            mx-auto p-6 space-y-4
+            mx-auto p-6 space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain
           "
           style={{ animation: "modalIn 0.3s ease forwards" }}
         >
@@ -164,90 +170,7 @@ export default function ContactModal() {
             </button>
           </div>
 
-          <div className="space-y-2">
-            <input
-              type="text"
-              placeholder={t("name.placeholder")}
-              className="
-                w-full h-12 px-4 py-3 rounded-[32px] border border-jsyellow bg-[#fef7eb]
-                focus:outline-none focus:ring-2 focus:ring-jsyellow
-                transition-shadow duration-300
-              "
-              onInput={(e) => {
-                const target = e.target as HTMLInputElement;
-                target.value = target.value.replace(
-                  /[^a-zA-Zа-яА-ЯёЁәəıiöüşğç\s]/g,
-                  "",
-                );
-              }}
-              {...register("name", {
-                required: t("name.required"),
-                minLength: { value: 2, message: t("name.minLength") },
-                pattern: {
-                  value: /^[a-zA-Zа-яА-ЯёЁәəıiöüşğç\s]+$/,
-                  message: t("name.invalid"),
-                },
-              })}
-            />
-            {errors.name && (
-              <p className="text-red-500 text-base pl-2">
-                {errors.name.message}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <input
-              type="tel"
-              placeholder={t("number.placeholder")}
-              className="
-                w-full h-12 px-4 py-3 rounded-[32px] border border-jsyellow bg-[#fef7eb]
-                focus:outline-none focus:ring-2 focus:ring-jsyellow
-                transition-shadow duration-300
-              "
-              onKeyDown={(e) => {
-                const char = e.key;
-                if (
-                  [
-                    "Backspace",
-                    "Delete",
-                    "Tab",
-                    "Escape",
-                    "Enter",
-                    "ArrowLeft",
-                    "ArrowRight",
-                    "ArrowUp",
-                    "ArrowDown",
-                    "Home",
-                    "End",
-                  ].includes(char)
-                )
-                  return;
-                if (
-                  (e.ctrlKey || e.metaKey) &&
-                  ["a", "c", "v", "x", "z"].includes(char.toLowerCase())
-                )
-                  return;
-                if (!/[0-9+]/.test(char)) e.preventDefault();
-              }}
-              onInput={(e) => {
-                const target = e.target as HTMLInputElement;
-                target.value = target.value.replace(/[^0-9+]/g, "");
-              }}
-              {...register("number", {
-                required: t("number.required"),
-                pattern: {
-                  value: /^(\+994|0)(50|51|55|70|77|99|10)\d{7}$/,
-                  message: t("number.invalid"),
-                },
-              })}
-            />
-            {errors.number && (
-              <p className="text-red-500 text-base pl-2">
-                {errors.number.message}
-              </p>
-            )}
-          </div>
+          <ContactFields register={register} errors={errors} />
 
           <Select
             label={t("childAge.label")}

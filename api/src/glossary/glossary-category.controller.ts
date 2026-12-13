@@ -5,6 +5,7 @@ import {
   Body,
   Patch,
   Param,
+  Query,
   Delete,
   UseGuards,
 } from '@nestjs/common';
@@ -34,8 +35,8 @@ export class GlossaryCategoryController {
 
   @Get()
   @ApiOperation({ summary: 'Get all glossary categories' })
-  findAll() {
-    return this.glossaryCategoryService.findAll();
+  findAll(@Query('publishedOnly') publishedOnly?: string) {
+    return this.glossaryCategoryService.findAll(publishedOnly === 'true');
   }
 
   @Get('slug/:slug')

@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { trimMetaTitle, trimMetaDescription, buildHreflangUrl } from "@/utils/seo";
 import { SITE_SCHEMA } from "@/data/site-schema";
 import HtmlLangSync from "@/components/shared/html-lang-sync";
+import MetaContactTracking from "@/components/shared/meta-contact-tracking";
 
 const ContactModal = dynamic(() => import("@/components/shared/contact-modal"), { ssr: false });
 const ProjectModal = dynamic(() => import("@/components/shared/project-modal"), { ssr: false });
@@ -104,6 +105,7 @@ export default async function WebsiteLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <HtmlLangSync />
+      <MetaContactTracking />
       <ContactModal />
       <ProjectModal />
       {children}

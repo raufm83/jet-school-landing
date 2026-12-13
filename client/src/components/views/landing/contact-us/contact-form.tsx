@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import axios, { AxiosError } from "axios";
-import api from "@/utils/api/axios";
+import ContactFields from "@/components/shared/contact-fields";
+import { submitRequest } from "@/utils/api/submit-request";
 import Select from "@/components/ui/select";
 import { MdClose, MdOutlineCheck } from "react-icons/md";
 
@@ -35,11 +36,10 @@ const ContactForm = () => {
 
   const onSubmit: SubmitHandler<RequestFormInputs> = async (data) => {
     try {
-      await api.post("/requests", data);
+      await submitRequest(data);
       reset();
       setSuccess(true);
     } catch (err) {
-      console.error("Error sending message:", err);
       if (axios.isAxiosError(err)) {
         const error = err as AxiosError<{ message?: string | string[] }>;
         const raw = error.response?.data?.message;
@@ -81,74 +81,7 @@ const ContactForm = () => {
           aria-hidden
           className="absolute -left-[9999px] w-px h-px opacity-0 pointer-events-none overflow-hidden"
         />
-        <div className="space-y-2">
-          <input
-            type="text"
-            placeholder={t("name.placeholder")}
-            className="w-full h-16 px-4 py-3 rounded-[32px] border border-jsyellow bg-[#fef7eb] 
-              focus:outline-none focus:ring-2 focus:ring-jsyellow 
-              shadow-sm transition-all duration-300 ease-in-out"
-            onInput={(e) => {
-              const target = e.target as HTMLInputElement;
-              target.value = target.value.replace(/[^a-zA-Zа-яА-ЯёЁәəıiöüşğç\s]/g, '');
-            }}
-            {...register("name", {
-              required: t("name.required"),
-              minLength: {
-                value: 2,
-                message: t("name.minLength"),
-              },
-              pattern: {
-                value: /^[a-zA-Zа-яА-ЯёЁәəıiöüşğç\s]+$/,
-                message: t("name.invalid"),
-              },
-            })}
-          />
-          {errors.name && (
-            <p className="text-red-500 text-sm pl-2">{errors.name.message}</p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <input
-            type="tel"
-            placeholder={t("number.placeholder")}
-            className="w-full h-16 px-4 py-3 rounded-[32px] border border-jsyellow bg-[#fef7eb] 
-              focus:outline-none focus:ring-2 focus:ring-jsyellow 
-              shadow-sm transition-all duration-300 ease-in-out"
-            onKeyDown={(e) => {
-              const char = e.key;
-              // Allow: backspace, delete, tab, escape, enter, arrows, home, end
-              if (['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(char)) {
-                return;
-              }
-              // Allow: Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Z
-              if ((e.ctrlKey || e.metaKey) && ['a', 'c', 'v', 'x', 'z'].includes(char.toLowerCase())) {
-                return;
-              }
-              // Only allow numbers and +
-              if (!/[0-9+]/.test(char)) {
-                e.preventDefault();
-              }
-            }}
-            onInput={(e) => {
-              const target = e.target as HTMLInputElement;
-              target.value = target.value.replace(/[^0-9+]/g, '');
-            }}
-            {...register("number", {
-              required: t("number.required"),
-              pattern: {
-                value: /^(\+994|0)(50|51|55|70|77|99|10)\d{7}$/,
-                message: t("number.invalid"),
-              },
-            })}
-          />
-          {errors.number && (
-            <p className="text-red-500 text-sm pl-2">
-              {errors.number.message}
-            </p>
-          )}
-        </div>
+        <ContactFields register={register} errors={errors} large />
 
         <Select
           label={t("childAge.label")}

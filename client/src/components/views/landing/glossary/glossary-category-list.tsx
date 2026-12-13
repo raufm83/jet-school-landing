@@ -43,8 +43,8 @@ export default function GlossaryCategoryList({
           {categories.map((category) => (
             <Link
               key={category.id}
-              href={`/glossary/category/${
-                category.slug[language as keyof typeof category.slug]
+              href={`/${language}/glossary/category/${
+                category.slug[language as keyof typeof category.slug] || category.slug.az
               }`}
             >
               <div

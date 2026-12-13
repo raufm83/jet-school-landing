@@ -1,5 +1,6 @@
 import { recordDeletion } from 'src/deletion-audit/record-deletion';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isMongoId } from 'class-validator';
 import { PrismaService } from 'src/prisma.service';
 import { Prisma, Role } from '@prisma/client';
 import { CreateGlossaryDto } from './dto/create-glossary.dto';
@@ -23,7 +24,20 @@ const normalizeText = (text: string): string => {
 export class GlossaryService {
   constructor(private prisma: PrismaService) { }
 
-  private processMultilingualFields(dto: any) {
+  private async resolveCategoryId(value: string | null) {
+    const id = typeof value === 'string' ? value.trim() : value;
+    if (id === null || id === '') return null;
+    if (!isMongoId(id)) throw new BadRequestException('Kateqoriya ID-si düzgün deyil');
+
+    const category = await this.prisma.glossaryCategory.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!category) throw new BadRequestException('Kateqoriya mövcud deyil');
+    return category.id;
+  }
+
+  private async prepareTerm(dto: UpdateGlossaryDto) {
     const multilingualFields = ['term', 'definition', 'slug'];
     const processedData: any = { ...dto };
     const result: any = {};
@@ -39,6 +53,11 @@ export class GlossaryService {
       }
     });
 
+    // PATCH without categoryId preserves the association. An explicit null clears it.
+    if (dto.categoryId !== undefined) {
+      processedData.categoryId = await this.resolveCategoryId(dto.categoryId);
+    }
+    delete processedData.tags;
     return { ...processedData, ...result };
   }
 
@@ -55,8 +74,7 @@ export class GlossaryService {
 
   async create(createGlossaryDto: CreateGlossaryDto, authorId?: string) {
     try {
-      const processedData = this.processMultilingualFields(createGlossaryDto);
-      delete processedData.tags;
+      const processedData = await this.prepareTerm(createGlossaryDto);
 
       return await this.prisma.glossary.create({
         data: {
@@ -138,9 +156,9 @@ export class GlossaryService {
         if (useCreatedAt) {
           const ta = new Date(a.createdAt).getTime();
           const tb = new Date(b.createdAt).getTime();
-          return createdDir === 'desc' ? tb - ta : ta - tb;
+          return (createdDir === 'desc' ? tb - ta : ta - tb) || a.id.localeCompare(b.id);
         } else {
-          return a.term?.az?.localeCompare(b.term?.az || '') || 0;
+          return a.term?.az?.localeCompare(b.term?.az || '') || a.id.localeCompare(b.id);
         }
       });
 
@@ -268,9 +286,7 @@ export class GlossaryService {
       const allItems = await this.prisma.glossary.findMany({
         where: whereClause,
         include: this.includeRelations,
-        orderBy: {
-          createdAt: 'desc',
-        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       });
 
       let filteredItems = allItems;
@@ -338,7 +354,7 @@ export class GlossaryService {
         throw new Error('You do not have permission to update this term');
       }
 
-      const processedData = this.processMultilingualFields(updateGlossaryDto);
+      const processedData = await this.prepareTerm(updateGlossaryDto);
 
       ['term', 'definition', 'slug'].forEach((field) => {
         if (processedData[field]) {
@@ -348,8 +364,6 @@ export class GlossaryService {
           };
         }
       });
-
-      delete processedData.tags;
 
       return await this.prisma.glossary.update({
         where: { id },
@@ -472,11 +486,7 @@ export class GlossaryService {
           skip,
           take: limit,
           include: this.includeRelations,
-          orderBy: {
-            term: {
-              az: 'asc',
-            },
-          },
+          orderBy: [{ term: { az: 'asc' } }, { id: 'asc' }],
         }),
       ]);
 

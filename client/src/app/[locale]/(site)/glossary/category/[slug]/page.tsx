@@ -1,8 +1,10 @@
 import { PUBLIC_API_BASE } from "@/constants/public-api-base";
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import GlossaryTermList from "@/components/views/landing/glossary/glossary-term-list";
+import GlossaryPagination from "@/components/views/landing/glossary/glossary-pagination";
+import { getGlossaryPage, GLOSSARY_PAGE_SIZE } from "@/utils/glossary-page";
 import { getTranslations } from "next-intl/server";
 import { trimMetaTitle, trimMetaDescription, buildHreflangUrl } from "@/utils/seo";
 import JsonLd from "@/components/seo/json-ld";
@@ -108,7 +110,8 @@ async function getGlossaryCategory(slug: string) {
   }
 }
 
-async function getTermsByCategory(categoryId: string, page = 1, limit = 24) {
+async function getTermsByCategory(categoryId: string, page: number) {
+  const limit = GLOSSARY_PAGE_SIZE;
   try {
     const params = new URLSearchParams();
     params.append("page", page.toString());
@@ -139,7 +142,7 @@ export default async function GlossaryCategoryPage({
   const cookieStore = cookies();
   const language = params.locale || cookieStore.get("NEXT_LOCALE")?.value || "az";
 
-  const page = parseInt(searchParams.page || "1", 10);
+  const page = getGlossaryPage(searchParams.page);
 
   let category;
   try {
@@ -149,7 +152,13 @@ export default async function GlossaryCategoryPage({
     notFound();
   }
 
-  const { items: terms, meta } = await getTermsByCategory(category.id, page);
+  const [{ items: terms, meta }, paginationT] = await Promise.all([
+    getTermsByCategory(category.id, page),
+    getTranslations({ locale: language, namespace: "glossary.pagination" }),
+  ]);
+  if (page > 1 && page > meta.totalPages) {
+    redirect(`/${language}/glossary/category/${params.slug}`);
+  }
 
   const translations = {
     az: {
@@ -208,9 +217,12 @@ export default async function GlossaryCategoryPage({
       />
 
       {meta.totalPages > 1 && (
-        <div className="mt-8 flex justify-center">
-          {/* Your pagination component */}
-        </div>
+        <GlossaryPagination
+          currentPage={page}
+          totalPages={meta.totalPages}
+          previousText={paginationT("previous")}
+          nextText={paginationT("next")}
+        />
       )}
     </div>
   );

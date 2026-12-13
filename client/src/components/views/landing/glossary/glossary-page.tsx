@@ -37,7 +37,7 @@ export default function GlossaryPage({
 
 
       <div className="flex justify-center mb-12">
-        <Link href="/glossary/terms">
+        <Link href={`/${language}/glossary/terms`}>
           <span className="bg-jsyellow text-jsblack px-6 py-3 rounded-full text-base font-medium hover:bg-jsyellow/90 transition-colors duration-300">
             {allTermsText}
           </span>

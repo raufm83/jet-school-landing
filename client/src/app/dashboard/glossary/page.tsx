@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Button,
   Modal,
@@ -84,6 +84,7 @@ export default function GlossaryDashboardPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categories, setCategories] = useState<{id: string, name: {az: string}}[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const latestRequest = useRef(0);
 
   const fetchCategories = useCallback(async () => {
     try {
@@ -95,28 +96,32 @@ export default function GlossaryDashboardPage() {
   }, []);
 
   const fetchTerms = useCallback(async () => {
+    const request = ++latestRequest.current;
     try {
       setLoading(true);
-      const catParam = selectedCategory !== "all" ? `&categoryId=${selectedCategory}` : "";
-      // Author üçün yalnız öz terminlərini göstərən endpoint
-      if (isAuthor) {
-        const { data } = await api.get<GlossaryResponse>(
-          `/glossary/my?page=${page}&limit=${rowsPerPage}&includeUnpublished=${includeUnpublished}&search=${debouncedSearch}${catParam}`
-        );
-        setTerms(data.items);
-        setTotalTerms(data.meta.total);
+      const params = {
+        page, limit: rowsPerPage, includeUnpublished, search: debouncedSearch,
+        categoryId: selectedCategory === "all" ? undefined : selectedCategory,
+        ...(!isAuthor && { sortBy: "createdAt", order: "desc" }),
+      };
+      const { data } = await api.get<GlossaryResponse>(
+        isAuthor ? "/glossary/my" : "/glossary", { params }
+      );
+      // Ignore older responses when the user switches categories quickly.
+      if (request !== latestRequest.current) return;
+      const lastPage = Math.max(1, Math.ceil(data.meta.total / rowsPerPage));
+      if (page > lastPage) {
+        setPage(lastPage);
         return;
       }
-      const { data } = await api.get<GlossaryResponse>(
-        `/glossary?page=${page}&limit=${rowsPerPage}&includeUnpublished=${includeUnpublished}&sortBy=createdAt&order=desc&search=${debouncedSearch}${catParam}`
-      );
       setTerms(data.items);
       setTotalTerms(data.meta.total);
     } catch (error) {
+      if (request !== latestRequest.current) return;
       toast.error("Terminlər yüklənə bilmədi");
       console.error("Terminləri yükləmə xətası:", error);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [page, rowsPerPage, includeUnpublished, isAuthor, debouncedSearch, selectedCategory]);
 
@@ -299,8 +304,10 @@ export default function GlossaryDashboardPage() {
               className="w-full sm:max-w-[200px]"
               placeholder="Bütün kateqoriyalar"
               selectedKeys={[selectedCategory]}
-              onChange={(e) => {
-                setSelectedCategory(e.target.value || "all");
+              onSelectionChange={(keys) => {
+                if (keys === "all") return;
+                const [key] = Array.from(keys);
+                setSelectedCategory(key ? String(key) : "all");
                 setPage(1);
               }}
               items={[

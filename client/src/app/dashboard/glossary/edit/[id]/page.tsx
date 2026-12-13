@@ -21,7 +21,7 @@ interface GlossaryFormInputs {
     az: string;
     ru: string;
   };
-  categoryId?: string;
+  categoryId?: string | null;
   relatedTerms: string[];
   published: boolean;
 }
@@ -51,6 +51,7 @@ export default function EditGlossaryTermPage({
 
   useEffect(() => {
     register("relatedTerms");
+    register("categoryId");
     register("definition.az", { required: "Tərif (AZ) tələb olunur" });
     register("definition.ru", { required: "Определение (RU) обязательно" });
     register("published");
@@ -63,12 +64,13 @@ export default function EditGlossaryTermPage({
         
         // Author üçün yalnız öz terminlərini editləyə bilər (backend-də də kontrol olunur)
         // Əgər backend-dən error gəlsə, burada catch-də tutulacaq
-        setOriginalData(data);
+        const categoryId = data.categoryId || data.category?.id || null;
+        setOriginalData({ ...data, categoryId });
         reset({
           term: data.term,
           definition: data.definition,
           slug: data.slug,
-          categoryId: data.categoryId || undefined,
+          categoryId,
           relatedTerms: data.relatedTerms || [],
           published: data.published || false,
         });
@@ -142,7 +144,7 @@ export default function EditGlossaryTermPage({
       changes.slug = { ...updated.slug };
     }
 
-    if (original.categoryId !== updated.categoryId) {
+    if (updated.categoryId !== undefined && original.categoryId !== updated.categoryId) {
       changes.categoryId = updated.categoryId;
     }
 

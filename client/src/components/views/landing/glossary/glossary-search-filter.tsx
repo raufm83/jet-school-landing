@@ -6,9 +6,10 @@ import { FiSearch } from "react-icons/fi";
 import GlossaryCategoryDropdown from "./glossary-category-dropdown";
 
 interface Category {
-  _id: string;
+  id: string;
+  _id?: string;
   name: Record<string, string>;
-  slug: string;
+  slug: Record<string, string>;
 }
 
 interface GlossarySearchFilterProps {
@@ -35,6 +36,7 @@ export default function GlossarySearchFilter({
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const updateQueryParams = (search: string, category: string) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     const params = new URLSearchParams(searchParams.toString());
     if (search.trim()) {
       params.set("search", search.trim());
@@ -50,7 +52,8 @@ export default function GlossarySearchFilter({
     
     params.delete("page"); // Reset page on filter change
     
-    router.push(`/glossary/terms?${params.toString()}`);
+    const query = params.toString();
+    router.push(`/${language}/glossary/terms${query ? "?" + query : ""}`);
   };
 
   const debouncedUpdate = (search: string, category: string) => {
@@ -63,12 +66,14 @@ export default function GlossarySearchFilter({
   };
 
   useEffect(() => {
+    setSearchQuery(initialSearch);
+    setSelectedCategory(initialCategory);
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, []);
+  }, [initialSearch, initialCategory]);
 
 
 
@@ -114,8 +119,8 @@ export default function GlossarySearchFilter({
           options={[
             { value: "", label: allCategoriesText },
             ...categories.map((cat) => ({
-              value: (cat as any).id || cat._id,
-              label: cat.name?.[language] || cat.name?.az || cat.slug,
+              value: cat.id || cat._id || "",
+              label: cat.name?.[language] || cat.name?.az || cat.slug[language],
             })),
           ]}
         />

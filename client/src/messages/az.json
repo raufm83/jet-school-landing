@@ -276,10 +276,14 @@
       },
       "surname": {
         "label": "Soyad",
-        "placeholder": "Soyadınızı daxil edin",
+        "placeholder": "Soyad (könüllü)",
         "required": "Soyad tələb olunur",
         "minLength": "Soyad ən azı 2 simvol olmalıdır",
         "invalid": "Soyad yalnız hərflərdən ibarət olmalıdır"
+      },
+      "email": {
+        "placeholder": "E-poçt (könüllü)",
+        "invalid": "Düzgün e-poçt ünvanı daxil edin"
       },
       "childAge": {
         "label": "Övladınızın yaşı",

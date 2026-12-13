@@ -20,7 +20,7 @@ interface GlossaryFormInputs {
     az: string;
     ru: string;
   };
-  categoryId?: string;
+  categoryId?: string | null;
   relatedTerms: string[];
   published: boolean;
 }
@@ -38,6 +38,7 @@ export default function CreateGlossaryTermPage() {
     watch,
   } = useForm<GlossaryFormInputs>({
     defaultValues: {
+      categoryId: null,
       published: false,
       relatedTerms: [],
       definition: {
@@ -48,6 +49,7 @@ export default function CreateGlossaryTermPage() {
   });
 
   register("relatedTerms");
+  register("categoryId");
   register("definition.az", { required: "Tərif (AZ) tələb olunur" });
   register("definition.ru", { required: "Определение (RU) обязательно" });
   register("published");
