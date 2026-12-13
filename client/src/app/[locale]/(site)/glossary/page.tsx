@@ -70,7 +70,7 @@ export async function generateMetadata({
 async function getGlossaryCategories() {
   try {
     const res = await fetch(
-      `${PUBLIC_API_BASE}/glossary-categories`,
+      `${PUBLIC_API_BASE}/glossary-categories?publishedOnly=true`,
       {
         next: { revalidate: 120 },
       }
@@ -119,9 +119,9 @@ export default async function GlossaryIndexPage({
       { name: pageTitle, url: glossaryUrl },
     ],
     itemList: Array.isArray(categories)
-      ? categories.slice(0, 30).map((cat: { name: Record<string, string>; slug: string }) => ({
+      ? categories.slice(0, 30).map((cat: { name: Record<string, string>; slug: Record<string, string> }) => ({
           name: cat.name?.[language] || cat.name?.az || "",
-          url: `${glossaryUrl}/category/${cat.slug}`,
+          url: `${glossaryUrl}/category/${cat.slug[language] || cat.slug.az}`,
         }))
       : undefined,
   });

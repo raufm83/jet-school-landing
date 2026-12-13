@@ -41,7 +41,7 @@ export class CreateGlossaryDto {
   @ApiProperty({ example: '60d21b4667d0d8992e610c01', required: false })
   @IsOptional()
   @IsMongoId()
-  categoryId?: string;
+  categoryId?: string | null;
 
   @ApiProperty({
     example: ['60d21b4667d0d8992e610c02', '60d21b4667d0d8992e610c03'],

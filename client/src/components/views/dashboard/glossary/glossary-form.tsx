@@ -140,8 +140,9 @@ export default function GlossaryForm({
   const fetchCategories = async () => {
     try {
       const { data } = await api.get("/glossary-categories");
-      setCategories(data);
+      setCategories(Array.isArray(data) ? data : data.items ?? []);
     } catch (error) {
+      toast.error("Kateqoriyalar yüklənə bilmədi");
       console.error("Error fetching categories:", error);
     } finally {
       setIsLoadingCategories(false);
@@ -179,7 +180,7 @@ export default function GlossaryForm({
       
       // Yeni kateqoriyanı seç
       if (setValue) {
-        setValue("categoryId", data.id);
+        setValue("categoryId", data.id, { shouldDirty: true });
       }
       
       toast.success("Kateqoriya uğurla yaradıldı");
@@ -251,7 +252,8 @@ export default function GlossaryForm({
     };
   }, [debouncedSearch]);
 
-  const watchedCategoryId = watch("categoryId");
+  const watchedCategoryId: string | undefined = watch("categoryId") || undefined;
+  const selectedCategory = categories.find((category) => category.id === watchedCategoryId);
 
   // Axtarış / kateqoriya sinxronu
   useEffect(() => {
@@ -442,7 +444,16 @@ export default function GlossaryForm({
                     variant="bordered"
                     startContent={<MdCategory className="text-gray-400" />}
                     isDisabled={isSubmitting || isLoadingCategories}
-                    {...register("categoryId")}
+                    selectedKeys={selectedCategory ? [selectedCategory.id] : []}
+                    disallowEmptySelection={false}
+                    onSelectionChange={(keys) => {
+                      if (keys === "all") return;
+                      const [id] = Array.from(keys);
+                      setValue("categoryId", id ? String(id) : null, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }}
                     isInvalid={!!errors.categoryId}
                     errorMessage={errors.categoryId?.message}
                     classNames={{

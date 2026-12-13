@@ -58,7 +58,7 @@ export default function GlossaryPagination({
         result.push(
           <span
             key={`ellipsis-${page}`}
-            className="px-4 py-2 text-gray-400 select-none"
+            className="hidden px-2 py-2 text-gray-400 select-none sm:inline"
           >
             ...
           </span>
@@ -69,7 +69,8 @@ export default function GlossaryPagination({
         <Link
           key={page}
           href={createPageURL(page)}
-          className={`px-4 py-2 rounded-xl font-medium transition-all ${
+          aria-current={currentPage === page ? "page" : undefined}
+          className={`hidden sm:inline px-3 md:px-4 py-2 rounded-xl font-medium transition-all ${
             currentPage === page
               ? "bg-jsyellow text-white"
               : "bg-jsyellow/10 text-jsblack hover:bg-jsyellow/20"
@@ -86,12 +87,13 @@ export default function GlossaryPagination({
   };
 
   return (
-    <div className="flex justify-center mt-10">
+    <nav className="flex justify-center mt-10">
       <div className="flex items-center gap-2">
         {/* Previous button */}
         <Link
           href={currentPage > 1 ? createPageURL(currentPage - 1) : "#"}
-          className={`flex items-center px-4 py-2 rounded-xl font-medium transition-all ${
+          aria-label={previousText}
+          className={`flex items-center px-3 py-2 rounded-xl font-medium transition-all ${
             currentPage > 1
               ? "bg-jsyellow/10 text-jsblack hover:bg-jsyellow/20"
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
@@ -102,19 +104,23 @@ export default function GlossaryPagination({
             if (currentPage <= 1) e.preventDefault();
           }}
         >
-          <MdChevronLeft className="mr-1" />
-          {previousText}
+          <MdChevronLeft className="sm:mr-1" />
+          <span className="hidden md:inline">{previousText}</span>
         </Link>
 
         {/* Page numbers */}
         <div className="flex items-center gap-2 mx-2">
+          <span className="sm:hidden tabular-nums" aria-current="page">
+            {currentPage} / {totalPages}
+          </span>
           {renderPageNumbers()}
         </div>
 
         {/* Next button */}
         <Link
           href={currentPage < totalPages ? createPageURL(currentPage + 1) : "#"}
-          className={`flex items-center px-4 py-2 rounded-xl font-medium transition-all ${
+          aria-label={nextText}
+          className={`flex items-center px-3 py-2 rounded-xl font-medium transition-all ${
             currentPage < totalPages
               ? "bg-jsyellow/10 text-jsblack hover:bg-jsyellow/20"
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
@@ -125,10 +131,10 @@ export default function GlossaryPagination({
             if (currentPage >= totalPages) e.preventDefault();
           }}
         >
-          {nextText}
-          <MdChevronRight className="ml-1" />
+          <span className="hidden md:inline">{nextText}</span>
+          <MdChevronRight className="sm:ml-1" />
         </Link>
       </div>
-    </div>
+    </nav>
   );
 }

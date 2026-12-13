@@ -5,6 +5,7 @@ import Script from "next/script";
 import dynamic from "next/dynamic";
 import { GoogleAnalytics, GoogleTagManager } from '@next/third-parties/google';
 import Preloader from "@/components/ui/preloader";
+import { FB_PIXEL_ID } from "@/utils/fbpixel";
 
 const ContentProtection = dynamic(
   () => import("@/components/content-protection"),
@@ -71,22 +72,34 @@ export default function RootLayout({
         {children}
         <Toaster />
         <Script
-          id="meta-pixel"
-          strategy="lazyOnload"
+          id="meta-pixel-queue"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              !function(f,b,e,v,n,t,s)
-              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-              n.queue=[];t=b.createElement(e);t.async=!0;
-              t.src=v;s=b.getElementsByTagName(e)[0];
-              s.parentNode.insertBefore(t,s)}(window, document,'script',
-              'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '24501015369551397');
-              fbq('track', 'PageView');
+              (function () {
+                if (window.fbq) return;
+                function fbq(method, event, params, options) {
+                  // Legacy GTM-K3WBZ7F2 tags 14 and 17 send unkeyed Leads.
+                  if (method === "track" && event === "Lead" && !options && params &&
+                      (params.content_name === "WhatsApp Click" || params.content_name === "form_submit")) return;
+                  if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments);
+                  else fbq.queue.push(arguments);
+                }
+                window.fbq = window._fbq = fbq;
+                fbq.push = fbq;
+                fbq.loaded = true;
+                fbq.version = "2.0";
+                fbq.queue = [];
+                fbq("init", "${FB_PIXEL_ID}");
+                fbq("track", "PageView");
+              })();
             `,
           }}
+        />
+        <Script
+          id="meta-pixel"
+          strategy="lazyOnload"
+          src="https://connect.facebook.net/en_US/fbevents.js"
         />
         <noscript>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -95,7 +108,7 @@ export default function RootLayout({
             width="1"
             alt=""
             style={{ display: "none" }}
-            src="https://www.facebook.com/tr?id=24501015369551397&ev=PageView&noscript=1"
+            src={`https://www.facebook.com/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`}
           />
         </noscript>
         <GoogleAnalytics gaId="G-8PKPCDFDSF" />

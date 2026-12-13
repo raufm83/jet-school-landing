@@ -5,9 +5,10 @@ import ContactFormForSingle from "../contact-us/contact-form-for-single";
 
 interface ContactFormFloatProps {
   title?: string;
+  courseName?: string;
 }
 
-export default function ContactFormFloat({ title }: ContactFormFloatProps) {
+export default function ContactFormFloat({ title, courseName }: ContactFormFloatProps) {
   const t = useTranslations("singleCoursePage");
 
   return (
@@ -21,7 +22,7 @@ export default function ContactFormFloat({ title }: ContactFormFloatProps) {
         <h3 className="text-lg sm:text-xl lg:text-lg xl:text-xl font-semibold text-jsblack mb-4 text-center leading-snug [@media(min-width:3500px)]:!text-3xl">
           {t(title ? title : "enroll")}
         </h3>
-        <ContactFormForSingle />
+        <ContactFormForSingle courseName={courseName} />
       </motion.div>
     </div>
   );

@@ -44,7 +44,7 @@ export class GlossaryCategoryService {
     }
   }
 
-  async findAll() {
+  async findAll(publishedOnly = false) {
     try {
       return await this.prisma.glossaryCategory.findMany({
         orderBy: {
@@ -53,7 +53,7 @@ export class GlossaryCategoryService {
         include: {
           _count: {
             select: {
-              glossaryTerms: true,
+              glossaryTerms: publishedOnly ? { where: { published: true } } : true,
             },
           },
         },

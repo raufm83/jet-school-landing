@@ -27,6 +27,7 @@ export interface Request {
 export interface RequestFormInputs {
   name: string;
   surname?: string;
+  email?: string;
   number: string;
   childAge: number;
   childLanguage: Language;

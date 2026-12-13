@@ -57,8 +57,8 @@ export default function GlossaryTermList({
           {terms.map((term) => (
             <Link
               key={term.id}
-              href={`/glossary/term/${
-                term.slug[language as keyof typeof term.slug]
+              href={`/${language}/glossary/term/${
+                term.slug[language as keyof typeof term.slug] || term.slug.az
               }`}
             >
               <div className="border rounded-xl sm:rounded-2xl lg:rounded-[16px] p-3 sm:p-4 lg:p-6 hover:shadow-md hover:shadow-black/20 transition-all duration-300 hover:scale-[1.01] cursor-pointer bg-[#fef9e7] border-jsblack/20">

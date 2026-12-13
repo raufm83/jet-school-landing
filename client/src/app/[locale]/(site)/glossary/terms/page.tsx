@@ -7,6 +7,8 @@ import JsonLd from "@/components/seo/json-ld";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getGlossaryPage, GLOSSARY_PAGE_SIZE } from "@/utils/glossary-page";
 import { getPageMeta } from "@/utils/api/page-meta";
 import { trimMetaTitle, trimMetaDescription, buildHreflangUrl } from "@/utils/seo";
 
@@ -83,7 +85,8 @@ interface SearchParams {
   page?: string;
 }
 
-async function getGlossaryTerms(search?: string, category?: string, page = 1, limit = 24) {
+async function getGlossaryTerms(search?: string, category?: string, page = 1) {
+  const limit = GLOSSARY_PAGE_SIZE;
   try {
     const params = new URLSearchParams();
     params.append("page", page.toString());
@@ -146,13 +149,21 @@ export default async function GlossaryTermsPage({
 
   const search = typeof searchParams.search === "string" ? searchParams.search : undefined;
   const category = typeof searchParams.category === "string" ? searchParams.category : undefined;
-  const page = parseInt(searchParams.page || "1", 10);
+  const page = getGlossaryPage(searchParams.page);
   const suppressIndexedExtras = false; // Always index this page since we removed letter search param blocker if needed
 
   const [ { items: terms, meta }, categories ] = await Promise.all([
-    getGlossaryTerms(search, category, page, 24),
+    getGlossaryTerms(search, category, page),
     getGlossaryCategories()
   ]);
+
+  if (page > 1 && page > meta.totalPages) {
+    const filters = new URLSearchParams();
+    if (search) filters.set("search", search);
+    if (category) filters.set("category", category);
+    const query = filters.toString();
+    redirect(`/${language}/glossary/terms${query ? "?" + query : ""}`);
+  }
 
   if (search && terms && terms.length > 0) {
     const searchLower = search.toLowerCase();
