@@ -102,6 +102,11 @@ export default function EditGlossaryTermPage({
       const response = await api.patch(`/glossary/${params.id}`, changedData);
 
       if (response.status === 200) {
+        if ("categoryId" in changedData &&
+            (response.data.categoryId ?? response.data.category?.id ?? null) !== changedData.categoryId) {
+          toast.error("Kateqoriya yadda saxlanılmadı. Yenidən cəhd edin.");
+          return;
+        }
         toast.success("Termin uğurla yeniləndi");
         router.push("/dashboard/glossary");
         router.refresh();

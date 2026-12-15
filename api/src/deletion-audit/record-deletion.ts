@@ -1,10 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { PostType, Prisma } from '@prisma/client';
 
 export async function recordDeletion(
   tx: Prisma.TransactionClient,
   actorId: string | undefined,
-  item: { type: 'BLOG' | 'GLOSSARY'; id: string; title: Prisma.InputJsonValue; authorId: string | null },
+  item: { type: PostType | 'GLOSSARY'; id: string; title: Prisma.InputJsonValue; authorId: string | null },
 ) {
   if (!actorId) throw new UnauthorizedException();
 

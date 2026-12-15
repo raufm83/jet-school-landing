@@ -8,9 +8,9 @@ interface AuditItem {
   id: string;
   actorName: string;
   actorRole: string;
-  itemType: "BLOG" | "GLOSSARY";
+  itemType: string;
   itemId: string;
-  itemTitle: string | { az?: string; ru?: string };
+  itemTitle: string | { az?: string; ru?: string; en?: string };
   authorName: string | null;
   authorId: string | null;
   deletedAt: string;
@@ -21,6 +21,14 @@ interface AuditPage {
   page: number;
   totalPages: number;
 }
+
+const itemTypeLabels: Record<string, string> = {
+  BLOG: "Bloq",
+  NEWS: "Xəbər",
+  EVENT: "Tədbir",
+  OFFERS: "Kampaniya",
+  GLOSSARY: "Texnoloji lüğət",
+};
 
 const dateFormat = new Intl.DateTimeFormat("az-AZ", {
   dateStyle: "medium",
@@ -68,12 +76,12 @@ export default function DeletionAuditPage() {
                 {data.items.map((item) => {
                   const title = typeof item.itemTitle === "string"
                     ? item.itemTitle
-                    : item.itemTitle?.az || item.itemTitle?.ru;
+                    : item.itemTitle?.az || item.itemTitle?.ru || item.itemTitle?.en;
                   return (
                     <tr key={item.id} className="border-t border-default-200">
                       <td className="p-3">{item.actorName} · {item.actorRole}</td>
                       <td className="p-3">
-                        {item.itemType === "BLOG" ? "Bloq" : "Glossary"} · {title || "Başlıq yoxdur"}
+                        {itemTypeLabels[item.itemType] ?? item.itemType} · {title || "Başlıq yoxdur"}
                         <div className="text-default-600">{item.itemId}</div>
                       </td>
                       <td className="p-3">{item.authorName || item.authorId || "Müəllif məlum deyil"}</td>

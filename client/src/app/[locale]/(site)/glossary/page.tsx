@@ -72,7 +72,7 @@ async function getGlossaryCategories() {
     const res = await fetch(
       `${PUBLIC_API_BASE}/glossary-categories?publishedOnly=true`,
       {
-        next: { revalidate: 120 },
+        cache: "no-store",
       }
     );
 

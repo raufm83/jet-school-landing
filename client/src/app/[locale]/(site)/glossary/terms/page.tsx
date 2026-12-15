@@ -102,7 +102,7 @@ async function getGlossaryTerms(search?: string, category?: string, page = 1) {
     const res = await fetch(
       `${PUBLIC_API_BASE}/glossary?${params.toString()}`,
       {
-        next: { revalidate: 120 },
+        cache: "no-store",
       }
     );
 
@@ -122,7 +122,7 @@ async function getGlossaryCategories() {
     const res = await fetch(
       `${PUBLIC_API_BASE}/glossary-categories`,
       {
-        next: { revalidate: 120 },
+        cache: "no-store",
       }
     );
 
