@@ -58,6 +58,7 @@ export default function CreateGlossaryTermPage() {
     try {
       const formData = {
         ...data,
+        categoryId: data.categoryId || null,
         // Author üçün avtomatik dərc olunsun
         published: isAuthor ? true : data.published,
         relatedTerms: Array.isArray(data.relatedTerms) ? data.relatedTerms : [],

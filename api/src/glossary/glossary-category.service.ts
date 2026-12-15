@@ -167,7 +167,7 @@ export class GlossaryCategoryService {
         include: {
           _count: {
             select: {
-              glossaryTerms: true,
+              glossaryTerms: { where: { published: true } },
             },
           },
         },

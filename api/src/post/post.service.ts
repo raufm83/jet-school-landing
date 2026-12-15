@@ -793,11 +793,9 @@ export class PostService {
         if (!canDelete) {
           throw new ForbiddenException('You do not have permission to delete this post');
         }
-        if (post.postType === PostType.BLOG) {
-          await recordDeletion(tx, userId, {
-            type: 'BLOG', id, title: post.title ?? '', authorId: post.authorId,
-          });
-        }
+        await recordDeletion(tx, userId, {
+          type: post.postType, id, title: post.title ?? '', authorId: post.authorId,
+        });
         await tx.post.delete({ where: { id } });
         return { id };
       });

@@ -470,47 +470,7 @@ export class GlossaryService {
   }
 
   async findByCategory(categoryId: string, page = 1, limit = 10) {
-    try {
-      const skip = (page - 1) * limit;
-      const whereClause = {
-        categoryId,
-        published: true,
-      };
-
-      const [total, items] = await Promise.all([
-        this.prisma.glossary.count({
-          where: whereClause,
-        }),
-        this.prisma.glossary.findMany({
-          where: whereClause,
-          skip,
-          take: limit,
-          include: this.includeRelations,
-          orderBy: [{ term: { az: 'asc' } }, { id: 'asc' }],
-        }),
-      ]);
-
-      return {
-        items,
-        meta: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
-        },
-      };
-    } catch (error) {
-      console.error('Database query failed:', error);
-      return {
-        items: [],
-        meta: {
-          total: 0,
-          page,
-          limit,
-          totalPages: 0,
-        },
-      };
-    }
+    return this.findAll(page, limit, false, '', 'term', undefined, '', categoryId);
   }
 
   async searchGlossary(

@@ -5,8 +5,6 @@ import {
   Card,
   Checkbox,
   Input,
-  Select,
-  SelectItem,
   Modal,
   ModalContent,
   ModalHeader,
@@ -439,37 +437,41 @@ export default function GlossaryForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <div className="space-y-2">
                 <div className="flex gap-2">
-                  <Select
-                    label="Kateqoriya"
-                    variant="bordered"
-                    startContent={<MdCategory className="text-gray-400" />}
-                    isDisabled={isSubmitting || isLoadingCategories}
-                    selectedKeys={selectedCategory ? [selectedCategory.id] : []}
-                    disallowEmptySelection={false}
-                    onSelectionChange={(keys) => {
-                      if (keys === "all") return;
-                      const [id] = Array.from(keys);
-                      setValue("categoryId", id ? String(id) : null, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }}
-                    isInvalid={!!errors.categoryId}
-                    errorMessage={errors.categoryId?.message}
-                    classNames={{
-                      trigger:
-                        "bg-white border-2 hover:border-primary focus:border-primary",
-                      value: "bg-transparent",
-                    }}
-                    isLoading={isLoadingCategories}
-                    className="flex-1"
-                  >
-                    {categories.map((category: GlossaryCategory) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name.az}
-                      </SelectItem>
-                    ))}
-                  </Select>
+                  <div className="flex-1">
+                    <label htmlFor="glossary-category" className="flex items-center gap-2 text-sm mb-1">
+                      <MdCategory className="text-gray-400" /> Kateqoriya
+                    </label>
+                    <select
+                      id="glossary-category"
+                      value={watchedCategoryId ?? ""}
+                      disabled={isSubmitting || isLoadingCategories}
+                      onChange={(event) =>
+                        setValue("categoryId", event.target.value || null, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                      aria-invalid={!!errors.categoryId}
+                      className="w-full h-12 rounded-xl bg-white border-2 px-3 hover:border-primary focus:border-primary disabled:opacity-50"
+                    >
+                      <option value="">
+                        {isLoadingCategories ? "Yüklənir..." : "Kateqoriyasız"}
+                      </option>
+                      {watchedCategoryId && !selectedCategory && (
+                        <option value={watchedCategoryId}>
+                          {initialValues?.category?.name?.az || "Mövcud kateqoriya"} ({watchedCategoryId})
+                        </option>
+                      )}
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>
+                          {category.name.az}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.categoryId && (
+                      <p className="text-danger text-sm">{errors.categoryId.message}</p>
+                    )}
+                  </div>
                   {isAuthor && (
                     <Button
                       isIconOnly
