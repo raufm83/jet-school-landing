@@ -113,7 +113,7 @@ export default async function GlossaryTermDetail({
           w-full lg:w-[400px]
           [@media(min-width:2500px)]:w-[600px] 
           [@media(min-width:3500px)]:w-[700px]
-          lg:flex-shrink-0
+          lg:flex-shrink-0 lg:self-start lg:sticky lg:top-6
         ">
           <ContactFormFloat title="contactFormTitle" />  
         </div>
