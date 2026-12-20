@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, FormEvent, useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, FormEvent, useEffect, useRef, useTransition, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { FiSearch } from "react-icons/fi";
 import GlossaryCategoryDropdown from "./glossary-category-dropdown";
 
@@ -30,14 +30,22 @@ export default function GlossarySearchFilter({
   initialCategory = "",
 }: GlossarySearchFilterProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelDebounce = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  }, []);
 
   const updateQueryParams = (search: string, category: string) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    const params = new URLSearchParams(searchParams.toString());
+    cancelDebounce();
+    // Read the latest URL, not the snapshot captured when typing began.
+    const params = new URLSearchParams(window.location.search);
     if (search.trim()) {
       params.set("search", search.trim());
     } else {
@@ -53,29 +61,44 @@ export default function GlossarySearchFilter({
     params.delete("page"); // Reset page on filter change
     
     const query = params.toString();
-    router.push(`/${language}/glossary/terms${query ? "?" + query : ""}`);
+    startTransition(() => {
+      router.push(`/${language}/glossary/terms${query ? "?" + query : ""}`, {
+        scroll: false,
+      });
+    });
   };
 
   const debouncedUpdate = (search: string, category: string) => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
+    cancelDebounce();
     timeoutRef.current = setTimeout(() => {
       updateQueryParams(search, category);
     }, 500);
   };
 
   useEffect(() => {
-    setSearchQuery(initialSearch);
+    // An older server response must not overwrite the draft or cancel its timer.
+    if (isPending || timeoutRef.current !== null) return;
+    setSearchQuery((current) =>
+      current.trim() === initialSearch ? current : initialSearch
+    );
     setSelectedCategory(initialCategory);
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+  }, [initialSearch, initialCategory, isPending]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      // Back/forward is an explicit navigation, not a new draft search.
+      cancelDebounce();
+      const params = new URLSearchParams(window.location.search);
+      setSearchQuery(params.get("search") ?? "");
+      setSelectedCategory(params.get("category") ?? "");
     };
-  }, [initialSearch, initialCategory]);
 
-
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      cancelDebounce();
+    };
+  }, [cancelDebounce]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
