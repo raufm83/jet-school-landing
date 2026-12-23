@@ -1,5 +1,6 @@
 "use client";
-import { useState, useCallback, useEffect } from "react";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader } from "@/components/ui/admin-list-filters";
+import { useState, useEffect } from "react";
 import {
   Button,
   Modal,
@@ -44,30 +45,37 @@ export default function StudentProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [totalProjects, setTotalProjects] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  const fetchProjects = useCallback(async () => {
+  const fetchProjects = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await api.get<ProjectsResponse>(
-        `/student-projects?page=${page}&limit=${rowsPerPage}&sortBy=order&order=desc`
+        `/student-projects?page=${page}&limit=${rowsPerPage}&sortBy=order&order=desc`,
+        { params: filters, signal }
       );
+      if (signal.aborted) return;
       setProjects(data.items);
       setTotalProjects(data.meta.total);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(data.meta.total / rowsPerPage))));
     } catch (error) {
+      if (signal.aborted) return;
+      setProjects([]);
+      setTotalProjects(0);
       toast.error("Layihələr yüklənə bilmədi");
       console.error("Layihələri yükləmə xətası:", error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchProjects();
-  }, [fetchProjects]);
+  }, [fetchProjects, filters, page, rowsPerPage]);
 
   const handleDelete = async (project: Project) => {
     setSelectedProject(project);
@@ -143,6 +151,7 @@ export default function StudentProjectsPage() {
         return <p className="text-small">{displayCategory}</p>;
       }
       case "order": {
+        if (Object.keys(filters).length > 0) return <span className="text-tiny text-default-500" title="Sıralamanı dəyişmək üçün filtrləri təmizləyin">—</span>;
         const idx = projects.findIndex((p) => p.id === project.id);
         const globalPos = (page - 1) * rowsPerPage + idx;
         const isFirst = globalPos === 0;
@@ -240,13 +249,23 @@ export default function StudentProjectsPage() {
           </Button>
         </div>
 
+        <AdminListFilters
+          fields={[
+            { key: "filterTitle", label: "Başlıq" },
+            { key: "filterCategoryId", label: "Kateqoriya", source: "category" },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
+
+        {Object.keys(filters).length > 0 && <p className="mb-3 text-sm text-default-500">Sıralamanı dəyişmək üçün filtrləri təmizləyin.</p>}
+
         <Table
           aria-label="Tələbə layihələri cədvəli"
           bottomContent={
             <div className="flex w-full justify-center">
               <DashboardPagination
                 page={page}
-                total={Math.ceil(totalProjects / rowsPerPage)}
+                total={Math.max(1, Math.ceil(totalProjects / rowsPerPage))}
                 onChange={(p) => setPage(p)}
               />
             </div>
@@ -264,6 +283,7 @@ export default function StudentProjectsPage() {
           </TableHeader>
           <TableBody
             items={projects}
+            emptyContent="Nəticə tapılmadı"
             loadingContent={<div>Yüklənir...</div>}
             loadingState={loading ? "loading" : "idle"}
           >

@@ -1,6 +1,7 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader } from "@/components/ui/admin-list-filters";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Button,
   Modal,
@@ -35,30 +36,37 @@ export default function StudentReviewsPage() {
   const [reviews, setReviews] = useState<StudentReview[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [selected, setSelected] = useState<StudentReview | null>(null);
 
-  const fetchReviews = useCallback(async () => {
+  const fetchReviews = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await api.get<ReviewsResponse>(
-        `/student-reviews?page=${page}&limit=${rowsPerPage}&sortBy=order&order=desc`
+        `/student-reviews?page=${page}&limit=${rowsPerPage}&sortBy=order&order=desc`,
+        { params: filters, signal }
       );
+      if (signal.aborted) return;
       setReviews(data.items);
       setTotal(data.meta.total);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(data.meta.total / rowsPerPage))));
     } catch (error) {
+      if (signal.aborted) return;
+      setReviews([]);
+      setTotal(0);
       toast.error("Rəylər yüklənə bilmədi");
       console.error(error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchReviews();
-  }, [fetchReviews]);
+  }, [fetchReviews, filters, page, rowsPerPage]);
 
   const handleDelete = (review: StudentReview) => {
     setSelected(review);
@@ -128,6 +136,7 @@ export default function StudentReviewsPage() {
           </p>
         );
       case "order":
+        if (Object.keys(filters).length > 0) return <span className="text-tiny text-default-500" title="Sıralamanı dəyişmək üçün filtrləri təmizləyin">—</span>;
         return (
           <div className="flex flex-col gap-1 items-center">
             <Tooltip content="Yuxarı">
@@ -227,6 +236,16 @@ export default function StudentReviewsPage() {
           </Button>
         </div>
 
+        <AdminListFilters
+          fields={[
+            { key: "filterTitle", label: "Başlıq" },
+            { key: "filterCourseId", label: "Kurs", source: "course" },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
+
+        {Object.keys(filters).length > 0 && <p className="mb-3 text-sm text-default-500">Sıralamanı dəyişmək üçün filtrləri təmizləyin.</p>}
+
         <Table
           aria-label="Rəylər cədvəli"
           bottomContent={
@@ -251,6 +270,7 @@ export default function StudentReviewsPage() {
           </TableHeader>
           <TableBody
             items={reviews}
+            emptyContent="Nəticə tapılmadı"
             loadingContent={<div>Yüklənir...</div>}
             loadingState={loading ? "loading" : "idle"}
           >

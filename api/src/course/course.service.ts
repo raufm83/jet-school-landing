@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows } from 'src/utils/admin-list-filters';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -97,7 +98,9 @@ export class CourseService {
     }
   }
 
-  async findAll(page = 1, limit = 10, includeUnpublished = false, sort?: string) {
+  async findAll(page = 1, limit = 10, includeUnpublished = false, sort?: string, filters: AdminListQuery = {}) {
+    const clauses = adminFilters.courses(filters);
+    const filtered = await filteredPage(this.prisma.course, clauses, { [sort === 'newest' ? 'createdAt' : 'order']: sort === 'order-asc' ? 1 : -1, createdAt: -1 }, page, limit, includeUnpublished ? [] : [{ published: true }]);
     try {
       const skip = (page - 1) * limit;
       const whereClause = includeUnpublished ? {} : { published: true };
@@ -116,12 +119,12 @@ export class CourseService {
               ] as const);
 
       const [total, items] = await Promise.all([
-        this.prisma.course.count({
+        filtered ? Promise.resolve(filtered.total) : this.prisma.course.count({
           where: whereClause,
         }),
         this.prisma.course.findMany({
-          where: whereClause,
-          skip,
+          where: filtered ? { ...whereClause, id: { in: filtered.ids } } : whereClause,
+          skip: filtered ? 0 : skip,
           take: limit,
           orderBy: orderBy as any,
           include: this.includeRelations,
@@ -129,7 +132,7 @@ export class CourseService {
       ]);
 
       return {
-        items,
+        items: orderedRows(items, filtered),
         meta: {
           total,
           page,
@@ -138,6 +141,7 @@ export class CourseService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       console.error('Database query failed:', error);
       return {
         items: [],
