@@ -1,3 +1,4 @@
+import { AdminListQuery } from 'src/utils/admin-list-filters';
 import {
   Body,
   Controller,
@@ -54,8 +55,9 @@ export class StudentReviewController {
     @Query('sortBy') sortBy: 'order' | 'createdAt' = 'createdAt',
     @Query('category') category?: string,
     @Query('courseId') courseId?: string,
+    @Query() filters: AdminListQuery = {},
   ) {
-    return this.service.findAll(+page, +limit, order, sortBy, category, courseId);
+    return this.service.findAll(+page, +limit, order, sortBy, category, courseId, filters);
   }
 
   @Get(':id')

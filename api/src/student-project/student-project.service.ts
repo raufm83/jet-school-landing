@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows, mongoObjectId } from 'src/utils/admin-list-filters';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateStudentProjectDto } from './dto/create-student-project.dto';
@@ -131,7 +132,10 @@ export class StudentProjectService {
     categoryId?: string,
     order: 'asc' | 'desc' = 'desc',
     sortBy: 'order' | 'createdAt' = 'createdAt',
+    filters: AdminListQuery = {},
   ) {
+    const clauses = adminFilters.projects(filters);
+    const filtered = await filteredPage(this.prisma.studentProjects, clauses, { [sortBy === 'createdAt' ? 'createdAt' : 'order']: order === 'asc' ? 1 : -1 }, page, limit, clauses.length ? [...mongoObjectId('categoryId', categoryId)] : []);
     try {
       const skip = (page - 1) * limit;
       const whereClause = categoryId ? { categoryId } : {};
@@ -141,12 +145,12 @@ export class StudentProjectService {
           : { order: Prisma.SortOrder[order] };
 
       const [total, items] = await Promise.all([
-        this.prisma.studentProjects.count({
+        filtered ? Promise.resolve(filtered.total) : this.prisma.studentProjects.count({
           where: whereClause,
         }),
         this.prisma.studentProjects.findMany({
-          where: whereClause,
-          skip,
+          where: filtered ? { ...whereClause, id: { in: filtered.ids } } : whereClause,
+          skip: filtered ? 0 : skip,
           take: limit,
           orderBy,
           include: {
@@ -161,7 +165,7 @@ export class StudentProjectService {
       ]);
 
       return {
-        items: items.map((p) => this.mapProjectCategoryForResponse(p)),
+        items: orderedRows(items, filtered).map((p) => this.mapProjectCategoryForResponse(p)),
         meta: {
           total,
           page,
@@ -170,6 +174,7 @@ export class StudentProjectService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error('Database query failed:', error);
       }

@@ -1,4 +1,5 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader, requestStatusOptions } from "@/components/ui/admin-list-filters";
 import api from "@/utils/api/axios";
 import {
   Button,
@@ -13,7 +14,7 @@ import {
   useDisclosure,
 } from "@nextui-org/react";
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { MdDelete, MdVisibility } from "react-icons/md";
 import { toast } from "sonner";
 import DashboardPagination from "@/components/ui/dashboard-pagination";
@@ -34,6 +35,7 @@ export default function RequestsPage() {
   const [requests, setRequests] = useState<Request[]>([]);
   const [totalRequests, setTotalRequests] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
@@ -44,25 +46,31 @@ export default function RequestsPage() {
     onClose: onDeleteClose,
   } = useDisclosure();
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await api.get<RequestResponse>(
-        `/requests?page=${page}&limit=${rowsPerPage}`
+        `/requests?page=${page}&limit=${rowsPerPage}`,
+        { params: filters, signal }
       );
+      if (signal.aborted) return;
       setRequests(data.items);
       setTotalRequests(data.meta.total);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil(data.meta.total / rowsPerPage))));
     } catch (error) {
+      if (signal.aborted) return;
+      setRequests([]);
+      setTotalRequests(0);
       toast.error("Sorğular yüklənərkən xəta baş verdi");
       console.error("Error fetching requests:", error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchRequests();
-  }, [fetchRequests]);
+  }, [fetchRequests, filters, page, rowsPerPage]);
 
   const handleView = async (request: Request) => {
     try {
@@ -194,13 +202,23 @@ export default function RequestsPage() {
           </div>
         </div>
 
+        <AdminListFilters
+          fields={[
+            { key: "filterName", label: "Ad və soyad" },
+            { key: "filterStatus", label: "Status", options: requestStatusOptions },
+            { key: "filterAge", label: "Yaş", type: "number" },
+            { key: "filterDate", label: "Tarix (Bakı)", type: "date" },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
+
         <Table
           aria-label="Requests table"
           bottomContent={
             <div className="flex w-full justify-center">
               <DashboardPagination
                 page={page}
-                total={Math.ceil(totalRequests / rowsPerPage)}
+                total={Math.max(1, Math.ceil(totalRequests / rowsPerPage))}
                 onChange={(p) => setPage(p)}
               />
             </div>
@@ -218,6 +236,7 @@ export default function RequestsPage() {
           </TableHeader>
           <TableBody
             items={requests}
+            emptyContent="Nəticə tapılmadı"
             loadingContent={<div>Yüklənir...</div>}
             loadingState={loading ? "loading" : "idle"}
           >

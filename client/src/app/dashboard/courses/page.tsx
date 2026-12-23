@@ -1,4 +1,5 @@
 "use client";
+import AdminListFilters, { AdminFilterValues, useAdminListLoader, activeOptions } from "@/components/ui/admin-list-filters";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -45,6 +46,7 @@ export default function CoursesPage() {
   const [teacherRoles, setTeacherRoles] = useState<TeacherRole[]>([]);
   const [totalCourses, setTotalCourses] = useState(0);
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<AdminFilterValues>({});
   const [rowsPerPage] = useState(5);
   const [loading, setLoading] = useState(true);
   const [rolesLoading, setRolesLoading] = useState(false);
@@ -96,29 +98,32 @@ export default function CoursesPage() {
     }
   }, []);
 
-  const fetchCourses = useCallback(async () => {
+  const fetchCourses = useAdminListLoader(async (signal) => {
     try {
       setLoading(true);
       const { data } = await backoff(() =>
         api.get<CoursesResponse>(
           `/courses?page=${page}&limit=${rowsPerPage}&includeUnpublished=true&sort=order`,
-          { withCredentials: true },
+          { withCredentials: true, params: filters, signal },
         ),
       );
+      if (signal.aborted) return;
       setCourses(data?.items || []);
       setTotalCourses(data?.meta?.total || 0);
+      setPage((current) => Math.min(current, Math.max(1, Math.ceil((data?.meta?.total || 0) / rowsPerPage))));
     } catch {
+      if (signal.aborted) return;
       setCourses([]);
       setTotalCourses(0);
       toast.error("Kurslar yüklənə bilmədi");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [page, rowsPerPage]);
+  });
 
   useEffect(() => {
     fetchCourses();
-  }, [fetchCourses]);
+  }, [fetchCourses, filters, page, rowsPerPage]);
 
   useEffect(() => {
     fetchTeacherRoles();
@@ -372,6 +377,14 @@ export default function CoursesPage() {
             </Button>
           </div>
         </div>
+
+        <AdminListFilters
+          fields={[
+            { key: "filterTitle", label: "Başlıq" },
+            { key: "filterStatus", label: "Status", options: activeOptions },
+          ]}
+          onApply={(next) => { setFilters(next); setPage(1); }}
+        />
 
         {loading ? (
           <div className="space-y-3">

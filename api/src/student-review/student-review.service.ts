@@ -1,3 +1,4 @@
+import { adminFilters, AdminListQuery, filteredPage, orderedRows, mongoObjectId } from 'src/utils/admin-list-filters';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma.service';
@@ -97,7 +98,10 @@ export class StudentReviewService {
     sortBy: 'order' | 'createdAt' = 'createdAt',
     category?: string,
     courseId?: string,
+    filters: AdminListQuery = {},
   ) {
+    const clauses = adminFilters.reviews(filters);
+    const filtered = await filteredPage(this.prisma.studentReview, clauses, { [sortBy === 'createdAt' ? 'createdAt' : 'order']: order === 'asc' ? 1 : -1 }, page, limit, clauses.length ? [...(category ? [{ category }] : []), ...mongoObjectId('courseId', courseId)] : []);
     try {
       const skip = (page - 1) * limit;
       const orderBy =
@@ -109,11 +113,11 @@ export class StudentReviewService {
         ...(courseId && { courseId }),
       };
       const [total, items] = await Promise.all([
-        this.prisma.studentReview.count({ where }),
+        filtered ? Promise.resolve(filtered.total) : this.prisma.studentReview.count({ where }),
         this.prisma.studentReview.findMany({
-          skip,
+          skip: filtered ? 0 : skip,
           take: limit,
-          where,
+          where: filtered ? { ...where, id: { in: filtered.ids } } : where,
           orderBy,
           include: {
             course: {
@@ -126,7 +130,7 @@ export class StudentReviewService {
         }),
       ]);
       return {
-        items,
+        items: orderedRows(items, filtered),
         meta: {
           total,
           page,
@@ -135,6 +139,7 @@ export class StudentReviewService {
         },
       };
     } catch (error) {
+      if (filtered) throw error;
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error('Student reviews fetch failed:', error);
       }
