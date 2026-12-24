@@ -22,24 +22,22 @@ export default function ContactFields({ register, errors, large }: ContactFields
 
   return (
     <>
-      {(["name", "surname"] as const).map((field) => (
-        <div key={field}>
-          <input
-            type="text"
-            autoComplete={field === "name" ? "given-name" : "family-name"}
-            aria-label={t(field + ".placeholder")}
-            placeholder={t(field + ".placeholder")}
-            className={inputClass}
-            {...register(field, {
-              setValueAs: trim,
-              required: field === "name" && t("name.required"),
-              minLength: { value: 2, message: t(field + ".minLength") },
-              pattern: { value: namePattern, message: t(field + ".invalid") },
-            })}
-          />
-          {errors[field] && <p className={errorClass}>{errors[field]?.message}</p>}
-        </div>
-      ))}
+      <div>
+        <input
+          type="text"
+          autoComplete="given-name"
+          aria-label={t("name.placeholder")}
+          placeholder={t("name.placeholder")}
+          className={inputClass}
+          {...register("name", {
+            setValueAs: trim,
+            required: t("name.required"),
+            minLength: { value: 2, message: t("name.minLength") },
+            pattern: { value: namePattern, message: t("name.invalid") },
+          })}
+        />
+        {errors.name && <p className={errorClass}>{errors.name.message}</p>}
+      </div>
       <div>
         <input
           type="tel"
@@ -60,20 +58,6 @@ export default function ContactFields({ register, errors, large }: ContactFields
           })}
         />
         {errors.number && <p className={errorClass}>{errors.number.message}</p>}
-      </div>
-      <div>
-        <input
-          type="email"
-          autoComplete="email"
-          aria-label={t("email.placeholder")}
-          placeholder={t("email.placeholder")}
-          className={inputClass}
-          {...register("email", {
-            setValueAs: trim,
-            pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: t("email.invalid") },
-          })}
-        />
-        {errors.email && <p className={errorClass}>{errors.email.message}</p>}
       </div>
     </>
   );

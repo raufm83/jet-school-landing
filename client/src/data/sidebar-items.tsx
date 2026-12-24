@@ -112,6 +112,7 @@ export function getMenuItems(session: Session | null): MenuItem[] {
       icon: <MdShield size={24} />,
       path: "/dashboard/deletion-audit",
     },
+    { name: "404 və yönləndirmələr", icon: <MdShield size={24} />, path: "/dashboard/site-links" },
     {
       name: "İstifadəçilər",
       icon: <MdPeople size={24} />,

@@ -7,7 +7,7 @@ import { CreateGlossaryDto } from './dto/create-glossary.dto';
 import { UpdateGlossaryDto } from './dto/update-glossary.dto';
 
 const normalizeText = (text: string): string => {
-  if (!text) return '';
+  if (typeof text !== 'string') return '';
   const charMap: Record<string, string> = {
     'ü': 'u', 'ö': 'o', 'ğ': 'g', 'ı': 'i', 'ə': 'e', 'ş': 's', 'ç': 'c',
     'Ü': 'u', 'Ö': 'o', 'Ğ': 'g', 'I': 'i', 'Ə': 'e', 'Ş': 's', 'Ç': 'c',
@@ -15,9 +15,7 @@ const normalizeText = (text: string): string => {
   };
   return text
     .replace(/[üöğıəşçÜÖĞIƏŞÇİi]/g, (match) => charMap[match] || match)
-    .toLowerCase()
-    .replace(/brouzer/g, 'brauzer')
-    .replace(/browser/g, 'brauzer');
+    .toLowerCase();
 };
 
 @Injectable()
@@ -129,13 +127,9 @@ export class GlossaryService {
         filteredItems = filteredItems.filter((item) => {
           const termAz = normalizeText(item.term?.az);
           const termRu = normalizeText(item.term?.ru);
-          const defAz = normalizeText(item.definition?.az);
-          const defRu = normalizeText(item.definition?.ru);
           return (
             termAz.includes(lowerSearch) ||
-            termRu.includes(lowerSearch) ||
-            defAz.includes(lowerSearch) ||
-            defRu.includes(lowerSearch)
+            termRu.includes(lowerSearch)
           );
         });
       }
@@ -296,13 +290,9 @@ export class GlossaryService {
         filteredItems = filteredItems.filter((item) => {
           const termAz = normalizeText(item.term?.az);
           const termRu = normalizeText(item.term?.ru);
-          const defAz = normalizeText(item.definition?.az);
-          const defRu = normalizeText(item.definition?.ru);
           return (
             termAz.includes(lowerSearch) ||
-            termRu.includes(lowerSearch) ||
-            defAz.includes(lowerSearch) ||
-            defRu.includes(lowerSearch)
+            termRu.includes(lowerSearch)
           );
         });
       }
@@ -495,13 +485,9 @@ export class GlossaryService {
 
         const termAz = normalizeText(item.term?.az);
         const termRu = normalizeText(item.term?.ru);
-        const defAz = normalizeText(item.definition?.az);
-        const defRu = normalizeText(item.definition?.ru);
         return (
           termAz.includes(lowerQuery) ||
-          termRu.includes(lowerQuery) ||
-          defAz.includes(lowerQuery) ||
-          defRu.includes(lowerQuery)
+          termRu.includes(lowerQuery)
         );
       });
 

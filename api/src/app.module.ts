@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { ContactModule } from './contact/contact.module';
 import { GalleryModule } from './gallery/gallery.module';
+import { SiteLinksModule } from './site-links/site-links.module';
 import { PrismaModule } from './prisma.module';
 import { RequestModule } from './request/request.module';
 import { StudentProjectModule } from './student-project/student-project.module';
@@ -36,6 +37,7 @@ import { AdvantageModule } from './advantage/advantage.module';
       isGlobal: true,
     }),
     PrismaModule,
+    SiteLinksModule,
     AuthModule,
     UserModule,
     CaptchaModule,
