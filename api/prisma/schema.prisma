@@ -482,3 +482,13 @@ model DeletionAudit {
 
   @@index([deletedAt, id])
 }
+
+model SiteLink {
+  path       String   @id @map("_id")
+  hits       Int      @default(0)
+  lastSeenAt DateTime?
+  dismissed  Boolean  @default(false)
+  target     String?
+
+  @@index([dismissed, lastSeenAt])
+}

@@ -16,6 +16,8 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
+      - SCHOOL_SITE_LINKS_SECRET=${SCHOOL_SITE_LINKS_SECRET:-}
+      - SCHOOL_SITE_LINKS_API=http://nest-app:3002/api
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
       - NEXTAUTH_URL=${NEXTAUTH_URL}
       - DATABASE_URL=${DATABASE_URL}
@@ -34,6 +36,8 @@ services:
     restart: always
     ports:
       - "127.0.0.1:3001:3002"
+    environment:
+      - SCHOOL_SITE_LINKS_SECRET=${SCHOOL_SITE_LINKS_SECRET:-}
     env_file:
       - .env
     volumes:

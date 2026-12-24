@@ -296,7 +296,7 @@ export default function GlossaryDashboardPage() {
             <Input
               isClearable
               className="w-full sm:max-w-[300px]"
-              placeholder="Termin və ya tərif axtar..."
+              placeholder="Termin adına görə axtar..."
               value={searchQuery}
               onValueChange={setSearchQuery}
             />

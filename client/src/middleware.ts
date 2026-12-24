@@ -1,3 +1,4 @@
+import { getManagedRedirect, signSiteLinkPath } from "./utils/site-links";
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { NextResponse, NextRequest } from "next/server";
 import { withAuth } from "next-auth/middleware";
@@ -21,6 +22,7 @@ const ROUTE_PERMISSIONS = {
 
   ADMIN_ONLY: [
     "/dashboard/deletion-audit",
+    "/dashboard/site-links",
     "/dashboard/admin",
     "/dashboard/settings",
     "/dashboard/users",
@@ -214,6 +216,17 @@ const middlewares = withAuth(
     const pathname = request.nextUrl.pathname;
     const path = normalizePathname(pathname);
 
+    // Never apply managed redirects to admin, API or static infrastructure paths.
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        !/^\/(?:[a-z]{2}\/)?(?:api|dashboard|_next|public|_vercel)(?:\/|$)/i.test(path)) {
+      const destination = await getManagedRedirect(path);
+      if (destination) {
+        const response = NextResponse.redirect(new URL(destination, request.url), 301);
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+      }
+    }
+
     // Protect robots.txt from normal users
     if (pathname === "/robots.txt") {
       const userAgent = request.headers.get("user-agent") || "";
@@ -224,9 +237,9 @@ const middlewares = withAuth(
       return NextResponse.next();
     }
 
-    if (pathname.match(/^\/(az|ru)\/dashboard\/login/)) {
+    if (pathname.match(/^\/(az|ru)\/dashboard(?:\/|$)/)) {
       const newUrl = new URL(pathname.replace(/^\/(az|ru)/, ""), request.url);
-      return NextResponse.redirect(newUrl);
+      return NextResponse.redirect(newUrl, 307);
     }
 
     if (pathname.startsWith("/en/") || pathname === "/en") {
@@ -236,9 +249,13 @@ const middlewares = withAuth(
 
     /* ?letter=… (lüğət hərfi və s.) axtarış nəticələri indekslənməsin */
     if (request.nextUrl.searchParams.has("letter") && !pathname.startsWith("/dashboard")) {
-      const intlRes = intlMiddleware(
-        withHtmlLangHeader(request, htmlLangFromPathname(pathname))
-      );
+      const headers = new Headers(request.headers);
+      headers.set("x-html-lang", htmlLangFromPathname(pathname));
+      headers.set("x-pathname", pathname);
+      headers.delete("x-site-link-signature");
+      const signature = request.method === "GET" ? await signSiteLinkPath(pathname) : undefined;
+      if (signature) headers.set("x-site-link-signature", signature);
+      const intlRes = intlMiddleware(new NextRequest(request, { headers }));
       intlRes.headers.set("X-Robots-Tag", "noindex, follow");
       return intlRes;
     }
@@ -289,6 +306,9 @@ const middlewares = withAuth(
     const h = new Headers(request.headers);
     h.set("x-html-lang", htmlLangFromPathname(pathname));
     h.set("x-pathname", pathname);
+    h.delete("x-site-link-signature");
+    const signature = request.method === "GET" ? await signSiteLinkPath(pathname) : undefined;
+    if (signature) h.set("x-site-link-signature", signature);
     const newReq = new NextRequest(request, { headers: h });
     
     return intlMiddleware(newReq);
