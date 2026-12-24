@@ -29,6 +29,32 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
 
+          # Provision a stable, School-only internal key before any containers are stopped.
+          # It stays outside the repository and is never printed or sent to GitHub.
+          secret_dir="$HOME/.config/jetschool-site-links"
+          secret_file="$secret_dir/secret"
+          (
+            umask 077
+            mkdir -p "$secret_dir"
+            chmod 700 "$secret_dir"
+            if [ ! -e "$secret_file" ]; then
+              temporary_secret=$(mktemp "$secret_dir/.secret.XXXXXX")
+              trap 'rm -f "$temporary_secret"' EXIT
+              openssl rand -hex 32 > "$temporary_secret"
+              # Atomic no-clobber publication, including concurrent deployments.
+              if ! ln "$temporary_secret" "$secret_file" 2>/dev/null; then
+                test -s "$secret_file"
+              fi
+            fi
+            chmod 600 "$secret_file"
+          )
+          SCHOOL_SITE_LINKS_SECRET=$(cat "$secret_file")
+          if ! printf '%s' "$SCHOOL_SITE_LINKS_SECRET" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "School 404 secret is invalid; deployment stopped before containers are changed." >&2
+            exit 1
+          fi
+          export SCHOOL_SITE_LINKS_SECRET
+
           echo "📁 Ensuring uploads directory exists..."
           mkdir -p ~/uploads
 
@@ -73,6 +99,48 @@ jobs:
 
           docker compose build --no-cache client
           docker compose up -d client
+
+          # Check secret propagation without exposing the key.
+          docker compose exec -T api node -e 'if (!/^[0-9a-f]{64}$/.test(process.env.SCHOOL_SITE_LINKS_SECRET || "")) process.exit(1)'
+          docker compose exec -T client node -e 'if (!/^[0-9a-f]{64}$/.test(process.env.SCHOOL_SITE_LINKS_SECRET || "")) process.exit(1)'
+
+          # Provision ONLY the new SiteLink index, after both services are up.
+          # Never run a global prisma db push against the production database.
+          docker compose exec -T api node <<'SITE_LINKS_INDEX'
+          const { PrismaClient } = require('@prisma/client');
+          const prisma = new PrismaClient();
+          async function ensureIndex() {
+            try {
+              for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                  const result = await prisma.$runCommandRaw({
+                    createIndexes: 'SiteLink',
+                    indexes: [{
+                      key: { dismissed: 1, lastSeenAt: 1 },
+                      name: 'SiteLink_dismissed_lastSeenAt_idx'
+                    }]
+                  });
+                  const ok = result.ok;
+                  if (Number(typeof ok === 'object' && ok !== null
+                    ? ok.$numberDouble ?? ok.$numberInt ?? ok.$numberLong : ok) !== 1) {
+                    throw new Error('Index command unsuccessful');
+                  }
+                  console.log('School SiteLink index ready.');
+                  return;
+                } catch {
+                  if (attempt === 3) throw new Error('School SiteLink index could not be provisioned; verify MongoDB permissions.');
+                  await new Promise(resolve => setTimeout(resolve, 2000));
+                }
+              }
+            } finally {
+              await prisma.$disconnect();
+            }
+          }
+          ensureIndex().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          SITE_LINKS_INDEX
 
           echo "✅ Deployment complete!"
           EOF
