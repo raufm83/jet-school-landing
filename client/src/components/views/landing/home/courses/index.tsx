@@ -37,7 +37,7 @@ export default async function CoursesSlider() {
   const normalizedLocale = locale.slice(0, 2) as "az" | "ru";
 
   return (
-    <div className="container mx-auto my-10 sm:my-14 lg:my-16 p-0">
+    <div data-jet-home-section="courses" className="container mx-auto my-10 sm:my-14 lg:my-16 p-0">
       <SectionTitle home title={t("title")} description={t("description")} />
       <div
         className="
