@@ -12,9 +12,10 @@ interface FaqSectionProps {
   /** Opsional: hər səhifənin öz başlığı olmasa section default tərcümələri istifadə edir */
   title?: string;
   subtitle?: string;
+  homeMotion?: boolean;
 }
 
-export default function FaqSection({ items, locale, title, subtitle }: FaqSectionProps) {
+export default function FaqSection({ items, locale, title, subtitle, homeMotion = false }: FaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const t = useTranslations("faqSection");
 
@@ -24,7 +25,7 @@ export default function FaqSection({ items, locale, title, subtitle }: FaqSectio
   const resolvedSubtitle = subtitle ?? t("subtitle");
 
   return (
-    <div className="mt-6 pt-2 sm:mt-8 sm:pt-3 lg:mt-10 lg:pt-5">
+    <div data-jet-home-section={homeMotion ? "faq" : undefined} className="mt-6 pt-2 sm:mt-8 sm:pt-3 lg:mt-10 lg:pt-5">
       <div className="mx-auto w-full max-w-[43rem] px-4 sm:max-w-[48rem] sm:px-6 lg:max-w-[51rem]">
         <header className="mb-6 text-center sm:mb-8">
           <h2 className="font-bold text-jsblack text-2xl sm:text-3xl md:text-[2rem] leading-tight tracking-tight">
@@ -43,6 +44,7 @@ export default function FaqSection({ items, locale, title, subtitle }: FaqSectio
             return (
               <div
                 key={item.id}
+                data-jet-home-card={homeMotion ? "" : undefined}
                 className="overflow-hidden rounded-[18px] border border-jsyellow/35 bg-white transition-shadow duration-300 hover:border-jsyellow/50 hover:shadow-sm hover:shadow-jsyellow/10 sm:rounded-[20px]"
               >
                 <button

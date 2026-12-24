@@ -45,6 +45,15 @@ export default function HeroImage({ src, alt }: HeroImageProps) {
           hover:rotate-1
         "
       >
+        <div className="jet-hero-orbits pointer-events-none absolute inset-0" aria-hidden="true">
+          <span className="jet-orbit" />
+          <span className="jet-orbit jet-orbit-outer" />
+          <span className="jet-orbit-run" />
+          <span className="jet-orbit-run jet-orbit-run-alt" />
+          <span className="jet-orbit-chip jet-orbit-code">{"</>"}</span>
+          <span className="jet-orbit-chip jet-orbit-braces">{"{ }"}</span>
+          <span className="jet-orbit-chip jet-orbit-pixel" />
+        </div>
         <div
           className="
           absolute inset-0

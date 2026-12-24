@@ -2,6 +2,8 @@
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import Hero from "@/components/views/landing/home/hero";
+import { HomeMotionObserver } from "@/components/views/landing/home/home-motion";
+import "@/components/views/landing/home/home-motion.css";
 
 const CoursesSlider = dynamic(() => import("@/components/views/landing/home/courses"), { ssr: true });
 const AboutUs = dynamic(() => import("@/components/views/landing/home/about-us"), { ssr: true });
@@ -155,7 +157,8 @@ export default async function Home({ params }: { params: { locale: string } }) {
   };
 
   return (
-    <main className="bg-background">
+    <main id="jet-home-motion" className="bg-background jet-home-motion">
+      <HomeMotionObserver />
       <JsonLd data={schemaGraph} />
       <div
         className="
@@ -191,7 +194,7 @@ export default async function Home({ params }: { params: { locale: string } }) {
           <Gallery />
         </Suspense>
         {faqItems.length > 0 && (
-          <FaqSection items={faqItems} locale={locale} />
+          <FaqSection items={faqItems} locale={locale} homeMotion />
         )}
 
         <Suspense fallback={<div className="my-16 h-72" />}>

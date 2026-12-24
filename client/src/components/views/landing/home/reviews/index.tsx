@@ -78,6 +78,19 @@ export default async function Reviews() {
           ariaLabel={`${t("seeAll")} ${t("homeSectionTitle")}`}
         />
       </Link>
+      <div className="jet-home-signal pointer-events-none absolute" aria-hidden="true">
+        <div className="jet-signal-track">
+          <span className="jet-signal-line" />
+          <span className="jet-signal-node" />
+          <span className="jet-signal-node jet-signal-node-alt" />
+        </div>
+        <div className="jet-signal-chip"><span>{"</>"}</span></div>
+        <div className="jet-signal-track jet-signal-track-right">
+          <span className="jet-signal-line" />
+          <span className="jet-signal-node" />
+          <span className="jet-signal-node jet-signal-node-alt" />
+        </div>
+      </div>
     </div>
   );
 }
