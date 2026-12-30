@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, FormEvent } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useLocale } from "next-intl";
-import { FiSearch } from "react-icons/fi";
+import type { FormEvent } from "react";
+import { FiLoader, FiSearch } from "react-icons/fi";
+import { useLiveBlogSearch } from "@/hooks/use-live-blog-search";
 
 interface BlogSearchProps {
   placeholderText: string;
@@ -14,33 +13,25 @@ export default function BlogSearch({
   placeholderText,
   initialQuery = "",
 }: BlogSearchProps) {
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
-  const router = useRouter();
-  const locale = useLocale();
-  const searchParams = useSearchParams();
+  const { query, change, submit, compositionStart, compositionEnd, busy } =
+    useLiveBlogSearch(initialQuery);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const params = new URLSearchParams();
-    searchParams.forEach((value, key) => {
-      if (key !== "q" && key !== "page") params.set(key, value);
-    });
-    const q = searchQuery.trim();
-    if (q) params.set("q", q);
-
-    const qs = params.toString();
-    const href = `/${locale}/blog${qs ? `?${qs}` : ""}`;
-    router.push(href);
+    submit();
   };
 
   return (
     <div className="w-full max-w-3xl mx-auto mb-8">
-      <form onSubmit={handleSubmit} className="relative">
+      <form onSubmit={handleSubmit} className="relative" aria-busy={busy}>
         <input
           type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={query}
+          onChange={(e) => change(e.target.value)}
+          onCompositionStart={compositionStart}
+          onCompositionEnd={(e) => compositionEnd(e.currentTarget.value)}
           placeholder={placeholderText}
+          aria-label={placeholderText}
           className="w-full px-6 py-4 pr-12 bg-white border border-gray-200 rounded-full shadow-sm focus:outline-none focus:ring-2 focus:ring-jsyellow/50 transition-all"
         />
         <button
@@ -48,7 +39,7 @@ export default function BlogSearch({
           className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-jsblack"
           aria-label={placeholderText}
         >
-          <FiSearch size={20} />
+          {busy ? <FiLoader size={20} className="animate-spin motion-reduce:animate-none" /> : <FiSearch size={20} />}
         </button>
       </form>
     </div>

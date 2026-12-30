@@ -29,10 +29,10 @@ const CourseModules = () => {
           const moduleSubKeys = Object.keys(t.raw(`${moduleId}.modules`));
 
           return (
-            <div key={moduleId} className="w-full select-none cursor-pointer">
+            <div key={moduleId} className="w-full cursor-pointer">
               <div className="flex items-center gap-4 mb-6">
                 {renderModuleIcon(moduleId)}
-                <h2 className="font-semibold select-none pointer-events-none text-[28px] text-jsblack">
+                <h2 className="font-semibold text-[28px] text-jsblack">
                   {t(`${moduleId}.title`)}
                 </h2>
               </div>

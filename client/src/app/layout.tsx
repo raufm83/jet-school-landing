@@ -7,11 +7,6 @@ import { GoogleAnalytics, GoogleTagManager } from '@next/third-parties/google';
 import Preloader from "@/components/ui/preloader";
 import { FB_PIXEL_ID } from "@/utils/fbpixel";
 
-const ContentProtection = dynamic(
-  () => import("@/components/content-protection"),
-  { ssr: false }
-);
-
 const Toaster = dynamic(
   () => import("sonner").then((m) => ({ default: m.Toaster })),
   { ssr: false }
@@ -68,7 +63,6 @@ export default function RootLayout({
               "(function(){try{var p=location.pathname.split('/').filter(Boolean);var l=p[0]==='ru'?'ru':'az';document.documentElement.setAttribute('lang',l);}catch(e){}})();",
           }}
         />
-        <ContentProtection />
         {children}
         <Toaster />
         <Script

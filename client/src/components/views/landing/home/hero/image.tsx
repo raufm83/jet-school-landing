@@ -37,7 +37,6 @@ export default function HeroImage({ src, alt }: HeroImageProps) {
           2xl:max-w-[440px] 2xl:max-h-[440px] 2xl:w-[440px] 2xl:h-[440px]
           [@media(min-width:3500px)]:!max-w-[600px] [@media(min-width:3500px)]:!max-h-[600px] [@media(min-width:3500px)]:!w-[600px] [@media(min-width:3500px)]:!h-[600px]
           relative
-          select-none
           shrink-0
           group
           transition-all duration-500 ease-out
@@ -92,7 +91,7 @@ export default function HeroImage({ src, alt }: HeroImageProps) {
 
           <div
             className="
-            absolute inset-0
+            pointer-events-none absolute inset-0
             bg-gradient-to-t from-jsyellow/10 via-transparent to-transparent
             opacity-0 group-hover:opacity-100
             transition-opacity duration-300

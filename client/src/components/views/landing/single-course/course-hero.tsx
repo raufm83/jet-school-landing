@@ -77,7 +77,7 @@ export default async function CourseHero({
               decoding="async"
             />
           )}
-          <div className="absolute inset-0 bg-white/20 rounded-xl sm:rounded-2xl lg:rounded-[32px]" />
+          <div className="pointer-events-none absolute inset-0 bg-white/20 rounded-xl sm:rounded-2xl lg:rounded-[32px]" />
           <div className="relative z-10 w-full overflow-hidden">
             <LazyHtmlContent
               html={deferEmbedsInHtml(description)}
